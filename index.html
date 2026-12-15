@@ -213,7 +213,7 @@ let DB={pin:'',mine:[],added:[],st:{},off:{},ram:'2027-02-08',alerts:true,rung:{
 // Rules for future changes: never rename KEY, a child's id, or a page key (juz-page). Only add fields.
 function load(){const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},raw=get(KEY);
  for(const k of[KEY,KEY+'-copy']){const t=get(k);if(!t)continue;try{const o=JSON.parse(t);if(o&&typeof o==='object'){DB={...DB,...o};if(k===KEY)try{localStorage.setItem(KEY+'-copy',t)}catch(e){}else if(raw)try{localStorage.setItem(KEY+'-damaged',raw)}catch(e){}return}}catch(e){}}}
-load();DB.draft=DB.draft||{};
+load();DB.draft=DB.draft||{};DB.pos=DB.pos||{};
 if(!DB.bell2){DB.alerts=true;DB.bell2=1} // the bell is on by itself from this version; a grown-up can still turn it off
 let saveBad=false;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB));saveBad=false}catch(e){if(!saveBad)setTimeout(()=>toast('This device is not saving. Ask a grown-up to free some space.'),50);saveBad=true}};
 try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}
@@ -447,16 +447,25 @@ function paint(scroll=true){if(!R||!$('#mu'))return;const d=R.ay.filter(y=>y.don
  if(!R.lit)$('#rbt').style.gridTemplateColumns='1fr';
  if(scroll&&R.i<R.ay.length)$('#a'+R.i).scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 function ayDone(m){const y=R.ay[R.i];y.done=m;keep();do R.i++;while(R.i<R.ay.length&&R.ay[R.i].done);if(R.i>=R.ay.length){stopAll();paint();say(R.lit?'You read the page. Now show what you know.':'You heard the whole page.');return false}paint();return true}
-function stopAll(){if(!R)return;R.mode=null;au.pause();Mic.stop();cursor()}
+/* Listening needs a sign of life: no mouse, finger or key for 2 minutes stops the Sheikh and saves the exact place. */
+let IDLE=120000,lastMove=Date.now(),mx=0,my=0;const alive=()=>{if(R&&R.warned){R.warned=false;say('Good. Follow the yellow words with your finger.')}lastMove=Date.now()};
+// browsers send fake mouse moves when the page scrolls under a resting mouse, so the pointer must really change place
+addEventListener('pointermove',e=>{if(Math.abs(e.screenX-mx)+Math.abs(e.screenY-my)>=4){mx=e.screenX;my=e.screenY;alive()}},{passive:true});
+for(const t of['pointerdown','touchmove','wheel','keydown'])addEventListener(t,alive,{passive:true});
+setInterval(()=>{if(!R||R.mode!=='ear')return;const q=Date.now()-lastMove;if(q>=IDLE){stopAll();paint(false);say('I saved your place.');asleep()}else if(q>=IDLE*.85&&!R.warned){R.warned=true;say('Are you there? Move your finger or the mouse.')}},500);
+function asleep(){const y=R.ay[R.i],box=document.createElement('div');box.className='ov';box.id='still';box.innerHTML=`<div class="card"><div class="band"></div><div class="p"><h1>I stopped the Sheikh</h1><p>You did not move for 2 minutes, so I was not sure you were listening. Your place is saved at ${S(y.s).t}, ayah ${y.a}.</p><button class="btn" data-a="awake">I am here, keep listening</button><button class="btn w" data-a="rest">Stop for now</button></div></div>`;layer.append(box);$('button',box).focus({preventScroll:true})}
+const posKey=()=>V.id+'|'+season()+'|'+R.j+'-'+R.n;
+function savePos(){const y=R.ay[R.i];if(R.mode!=='ear'||!y||!R.t||!(y.heard>3))return;DB.pos[posKey()]={i:R.i,r:rec()[0],t:+au.currentTime.toFixed(1),h:+y.heard.toFixed(1)};save()}
+function stopAll(){if(!R)return;savePos();R.mode=null;au.pause();Mic.stop();cursor()}
 function quit(){stopAll();R=null;close()}
 
 /* Sheikh: counts only seconds that really played; skipping does nothing. */
-async function sheikh(){if(R.mode==='ear'){stopAll();paint(false);return say('Paused.')}stopAll();R.mode='ear';paint();say('Getting the Sheikh…');
+async function sheikh(){if(R.mode==='ear'){stopAll();paint(false);return say('Paused.')}stopAll();R.mode='ear';R.warned=false;lastMove=Date.now();paint();say('Getting the Sheikh…');
  // start silently inside the tap, so iPhones allow the sound that follows
  const u=AUD(R.ay[R.i].s);if(au.dataset.u!==u){au.dataset.u=u;au.src=u}au.muted=true;au.play().catch(()=>{});await cue()}
-async function cue(){const me=R,y=R.ay[R.i];try{const t=await timing(y.s);if(R!==me||R.mode!=='ear')return;me.t=t;const u=AUD(y.s),p=t[y.a][0];
+async function cue(){const me=R,y=R.ay[R.i];try{const t=await timing(y.s);if(R!==me||R.mode!=='ear')return;me.t=t;const u=AUD(y.s),sv=DB.pos[posKey()],mid=sv&&sv.i===me.i&&sv.r===rec()[0]&&sv.t>t[y.a][0]&&sv.t<t[y.a][1];const p=mid?Math.max(t[y.a][0],sv.t-2):t[y.a][0],h0=mid?Math.max(0,sv.h-(sv.t-p)):0;delete DB.pos[posKey()];
   if(au.dataset.u!==u){au.dataset.u=u;au.src=u}const near=!au.paused&&!au.muted&&Math.abs(au.currentTime-p)<.6;if(!near){if(au.readyState<1)await new Promise((r,j)=>{au.onloadedmetadata=r;au.onerror=()=>j(Error('audio'))});au.currentTime=p}au.muted=false;
-  y.heard=0;me.lt=au.currentTime;if(au.paused)await au.play();if(R===me&&R.mode==='ear')say('Follow the yellow words with your finger.')}
+  y.heard=h0;me.lt=au.currentTime;if(au.paused)await au.play();if(R===me&&R.mode==='ear')say('Follow the yellow words with your finger.')}
  catch(e){if(R!==me||e.name==='AbortError')return;R.mode=null;au.dataset.u='';paint(false);say(e.name==='NotAllowedError'?'Tap Listen again to start.':noSound())}}
 au.addEventListener('timeupdate',()=>{if(!R||R.mode!=='ear'||!R.t)return;const y=R.ay[R.i];if(!y)return;const c=au.currentTime,dt=c-(R.lt??c);R.lt=c;if(dt>0&&dt<1.5){y.heard+=dt;R.since+=dt}
  const[a,b]=R.t[y.a];if(c>=b-.12||au.ended){if(y.heard>=(b-a)*.8-.4)step();else{au.currentTime=a;y.heard=0;R.lt=a}}});
@@ -525,7 +534,7 @@ let lockq=false;function ans(btn){if(lockq)return;lockq=true;const ok=!!btn.data
  setTimeout(()=>{lockq=false;if(!R)return;if(++R.qi<R.q.length)return quiz();$('#still').remove();const bad=R.ay.filter(y=>y.redo);if(!bad.length)return pageDone();
   R.again=true;bad.forEach(y=>{y.done=null;y.hit.clear();y.voice=0;y.heard=0;const i=R.ay.indexOf(y);y.w.forEach((_,q)=>$(`#w${i}_${q}`).classList.remove('hit'))});R.i=R.ay.indexOf(bad[0]);keep();paint();say(`Good try. Read ${bad.length===1?'this ayah':'these '+bad.length+' ayahs'} again, then try once more.`)},700)}
 function pageDone(){const a=R.ay.map(y=>y.done),m=a.filter(x=>x==='ear').length>a.length/2?'ear':a.includes('voice')?'voice':'mic',{j,n}=R,key=j+'-'+n,old=reads(V.id)[key];
- delete DB.draft[V.id+'|'+season()+'|'+key];if(!old)put(V.id,['read',season(),key],{m,at:+NOW(),x:0});else if(old.m==='ear'&&m!=='ear')put(V.id,['read',season(),key],{m,at:old.at,x:0});save();
+ delete DB.draft[V.id+'|'+season()+'|'+key];delete DB.pos[V.id+'|'+season()+'|'+key];if(!old)put(V.id,['read',season(),key],{m,at:+NOW(),x:0});else if(old.m==='ear'&&m!=='ear')put(V.id,['read',season(),key],{m,at:old.at,x:0});save();
  R=null;bell();setTimeout(confetti,60);const full=juzFull(V.id,j),nx=portions(j).findIndex((_,x)=>!reads(V.id)[j+'-'+x]);
  modal(`<div style="width:150px;margin:auto">${ride(kid(V.id))}</div><h1>${full?`Juz ${j} is read. Mashallah!`:`Your ${noun(kid(V.id))} moved!`}</h1><p>${old&&!(old.m==='ear'&&m!=='ear')?'You read this page again. Well done.':`Page ${n+1} is done. ${m==='ear'?'Read one aloud next time for 2 stars.':'You read aloud, so you get 2 stars.'}`}${full?' Now recite a page to a grown-up so they can sign it.':''}</p>${nx>=0?`<button class="btn" data-a="read" data-v="${nx}" data-j="${j}">Next page</button>`:''}<button class="btn w" data-a="close">Finish for now</button>`)}
 
@@ -552,7 +561,7 @@ const A={
  prayed:()=>{clearInterval(timer);timer=null;P.min=Math.max(P.i[3],Math.round((Date.now()-P.t0)/6e4));askSurah('timer')},
  did:()=>askSurah('said'),
  sur:v=>{P.q=v;P.kind==='timer'?saveSalah():modal(`<h1>Where did you pray?</h1><div class="ch">${['at the masjid','at home with family','at home alone','at school'].map(x=>`<button class="plain" data-a="where" data-v="${x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}</div>`)},
- where:v=>saveSalah(v),still:v=>stillAns(!!v),ans:(v,b)=>ans(b),
+ where:v=>saveSalah(v),awake:()=>{$('#still').remove();sheikh()},rest:()=>{$('#still').remove();quit()},still:v=>stillAns(!!v),ans:(v,b)=>ans(b),
  sail:()=>{const k=kid(V.id);modal(`<h1>My boat</h1><div style="width:150px;margin:auto">${boat(k.sail)}</div><div class="sw">${COL.map((c,i)=>`<button data-a="sc" data-v="${i}" class="${k.sail[0]===i?'on':''}" style="background:${c}" aria-label="Colour ${i+1}"></button>`).join('')}</div><div class="sw">${EK.map((e,i)=>`<button data-a="se" data-v="${i}" class="${k.sail[1]===i?'on':''}" aria-label="${e}"><svg viewBox="-12 -12 24 24"><path d="${EM[e]}"/></svg></button>`).join('')}</div><button class="btn" data-a="close">Done</button>`)},
  sc:v=>{put(V.id,['sail'],[+v,kid(V.id).sail[1]]);A.sail()},se:v=>{put(V.id,['sail'],[kid(V.id).sail[0],+v]);A.sail()},
  okp:(v,b)=>{const[d,p]=v.split('|');put(b.dataset.k,['days',d,p],{...prec(b.dataset.k,d,p),ok:true});draw()},
