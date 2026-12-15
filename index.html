@@ -184,22 +184,27 @@ function ics(days,from){const z=d=>d.toISOString().replace(/[-:]|\.\d+/g,'');con
 
 /* Optional shared race between homes (Firebase). Off until config.js has keys.
    kids/{id}  race board: name, side, boat, counts.   logs/{id}  prayer + reading log. */
-const Cloud={on:false,err:'',rows:{},w:{},
+const Cloud={on:false,err:'',rows:{},w:{},ready:{},
  async start(){const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey||DEMO)return;
   try{const B='https://www.gstatic.com/firebasejs/10.14.1/';const[a,u,f]=await Promise.all(['app','auth','firestore'].map(x=>import(B+'firebase-'+x+'.js')));
-   const app=a.initializeApp(cfg);this.f=f;this.db=f.initializeFirestore(app,{localCache:f.persistentLocalCache({tabManager:f.persistentMultipleTabManager()})});
-   await u.signInAnonymously(u.getAuth(app));this.on=true;
-   f.onSnapshot(f.collection(this.db,'kids'),s=>{s.docs.forEach(d=>this.rows[d.id]=d.data());if(!busy())draw()},e=>this.fail(e));
+   const app=a.initializeApp(cfg);this.f=f;try{this.db=f.initializeFirestore(app,{localCache:f.persistentLocalCache({tabManager:f.persistentMultipleTabManager()})})}catch(e){this.db=f.getFirestore(app)}
+   await u.signInAnonymously(u.getAuth(app));this.on=true;this.err='';
+   f.onSnapshot(f.collection(this.db,'kids'),s=>{s.docs.forEach(d=>this.rows[d.id]=d.data());refresh()},e=>this.fail(e));
    DB.mine.forEach(id=>this.link(id))}
-  catch(e){this.fail(e)}draw()},
+  catch(e){this.fail(e);clearTimeout(this.rt);this.rt=setTimeout(()=>!this.on&&!this.f&&this.start(),60000)}refresh()},
  fail(e){this.err=String(e.message||e);console.error(e)},
- // First sync on this device: read the shared log, merge, then send the result back.
- link(id){if(!this.on||this.w[id])return;const f=this.f,ref=f.doc(this.db,'logs',id);let first=true;
-  this.w[id]=f.onSnapshot(ref,s=>{const mine=st(id);if(s.exists())DB.st[id]=merge(mine,s.data());save();
-   if(first){first=false;if(Object.keys(mine).length)f.setDoc(ref,plain(DB.st[id]),{merge:true}).catch(e=>this.fail(e));this.board(id)}if(!busy())draw()},e=>this.fail(e))},
- put(id,obj){if(!this.on)return;this.f.setDoc(this.f.doc(this.db,'logs',id),plain(obj),{merge:true}).catch(e=>this.fail(e));this.board(id)},
- board(id){const k=kid(id);if(this.on&&k)this.f.setDoc(this.f.doc(this.db,'kids',id),plain(pub(k))).catch(e=>this.fail(e))}
+ // Wait for the real online copy, join it with this device, then send only what is missing or newer here.
+ link(id){if(!this.on||this.w[id])return;const f=this.f,ref=f.doc(this.db,'logs',id);
+  this.w[id]=f.onSnapshot(ref,{includeMetadataChanges:true},s=>{const far=s.exists()?s.data():{};DB.st[id]=merge(st(id),far);save();
+   if(!this.ready[id]&&!s.metadata.fromCache){this.ready[id]=true;const d=newer(DB.st[id],far);if(d)f.setDoc(ref,plain(d),{merge:true}).catch(e=>this.fail(e));this.board(id)}refresh()},e=>this.fail(e))},
+ put(id,obj){if(!this.on||!this.ready[id])return;this.f.setDoc(this.f.doc(this.db,'logs',id),plain(obj),{merge:true}).catch(e=>this.fail(e));this.board(id)},
+ board(id,add){const k=kid(id);if(this.on&&k&&(this.ready[id]||add))this.f.setDoc(this.f.doc(this.db,'kids',id),plain(pub(k))).catch(e=>this.fail(e))}
 };
+// Redraw when another home changes something, but never while someone is typing or reading.
+function refresh(){const a=document.activeElement;if(!busy()&&!(a&&/INPUT|SELECT/.test(a.tagName)))draw()}
+// What device copy a has that online copy b lacks, or holds an older version of.
+function newer(a,b){if(a===undefined||a===null)return;if(b===undefined||b===null)return a;if(typeof a!=='object'||Array.isArray(a)||typeof b!=='object')return;if(isRec(a)&&isRec(b))return when(a)>when(b)?a:undefined;
+ let o;for(const k in a){const v=k==='firstAt'&&b[k]?(a[k]<b[k]?a[k]:undefined):newer(a[k],b[k]);if(v!==undefined)(o=o||{})[k]=v}return o}
 const plain=o=>JSON.parse(JSON.stringify(o));
 // Join two copies. Nothing is dropped: missing items are added, and when both hold the same
 // salah or page, the one changed last wins. Plain settings take b.
@@ -569,7 +574,7 @@ const A={
  okj:(v,b)=>{put(b.dataset.k,['juz',season(),v],+NOW());draw()},
  noj:(v,b)=>{const id=b.dataset.k,r=reads(id);const last=portions(+v).map((_,n)=>v+'-'+n).sort((x,y)=>r[y].at-r[x].at).slice(0,3);for(const x of last)put(id,['read',season(),x],{x:1});draw();toast('The last 3 pages are open to read again')},
  offd:(v,b)=>{const o=DB.off[b.dataset.k]||(DB.off[b.dataset.k]={}),d=salahDay(NOW());o[d]?delete o[d]:o[d]=1;save();Cloud.board(b.dataset.k);draw()},
- add:async()=>{const n=$('#nn').value.trim(),s=$('#ns').value,c=String(crypto.getRandomValues(new Uint32Array(1))[0]%9000+1000);if(!n)return toast('Type a name first');if(kid(slug(n,s)))return toast('That name is already there');const code=await hash(slug(n,s),c);if(kid(slug(n,s)))return;DB.added.push({name:n,side:s,code});save();Cloud.board(slug(n,s));modal(`<h1>${esc(n)} is added</h1><p>Secret code, shown only once. Write it down:</p><p style="font-size:56px;font-weight:800;letter-spacing:10px;text-align:center;line-height:1.2">${c}</p><button class="btn" data-a="close">I wrote it down</button>`)},
+ add:async()=>{const n=$('#nn').value.trim(),s=$('#ns').value,c=String(crypto.getRandomValues(new Uint32Array(1))[0]%9000+1000);if(!n)return toast('Type a name first');if(kid(slug(n,s)))return toast('That name is already there');const code=await hash(slug(n,s),c);if(kid(slug(n,s)))return;DB.added.push({name:n,side:s,code});save();Cloud.board(slug(n,s),true);modal(`<h1>${esc(n)} is added</h1><p>Secret code, shown only once. Write it down:</p><p style="font-size:56px;font-weight:800;letter-spacing:10px;text-align:center;line-height:1.2">${c}</p><button class="btn" data-a="close">I wrote it down</button>`)},
  alerts:async()=>{bell();let p='denied';try{p=await Notification.requestPermission()}catch(e){}DB.alerts=true;save();if(!busy())draw();toast(p==='granted'?'The bell is on':'The bell is on while the app is open')},
  belloff:()=>{DB.alerts=false;save();draw();toast('The bell is off on this device')},
  ics:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics(60,today())],{type:'text/calendar'}));a.download='raleigh-salah-60-days.ics';document.body.append(a);a.click();a.remove();toast('Open the file and tap Add All')},

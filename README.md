@@ -15,21 +15,17 @@ Or in the app: Grown-ups > Add a child. It makes a code for you. (That child app
 2. Settings > Pages > Deploy from a branch > `main` / root > Save.
 3. On each tablet open the link and choose Add to Home Screen. On iPhone and iPad this also stops Safari from clearing saved progress.
 
-## One race for all homes (free Firebase, about 10 minutes, once)
-Without this, each device shows only its own kids.
-1. https://console.firebase.google.com > Create a project (free Spark plan).
-2. Authentication > Sign-in method > Anonymous > Enable.
-3. Firestore Database > Create database > production mode. Rules tab: paste `firestore.rules`, Publish.
-4. Project settings > Your apps > Web. Copy the four values into `FIREBASE_CONFIG` in `config.js`.
+## One race for all homes (on)
+The app saves to the free Firebase project `salah-stars-640b4` (Google account of the owner, Spark plan, no card). Rules are in `firestore.rules`; if you change that file, paste it in Firebase > Firestore > Rules and publish.
 
-The 4-number codes keep kids out of each other's names. They are not strong security: someone technical could get around them, so share the link only with the families and keep nothing private in the app.
+The 4-number codes keep kids out of each other's names. They are not strong security: someone technical with the link could read or change records, so share the link only with the families and keep nothing private in the app.
 
 ## Salah bell
 On by itself at all five prayers while the app is open and someone has tapped it once. With the app closed, use Grown-ups > Get 60 days of calendar alerts.
 
 ## Progress is never erased by an update
 - Work is saved per child under a fixed id. When you rename a child, keep the `id:` on their line in `config.js` (or add it), so their work stays attached.
-- Progress lives in each device's browser until the shared race (Firebase) is on. Clearing browser data deletes it, so use Grown-ups > Save a backup each week.
+- Progress is saved on the device and online. It comes back after a child opens their name again on any device. Grown-ups > Save a backup makes an extra copy.
 - The downloaded file and the website keep separate progress. Move it with Save a backup, then Add from a backup.
 
 ## Sources

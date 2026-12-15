@@ -11,6 +11,11 @@ window.KIDS = [
   { name: "Lana K", ar: "لنا", side: 'g', code: '8cea512eccffecc52c34d5c69647fe96' },
 ];
 
-// 2) Shared race between homes: paste your Firebase web keys here (see README).
-//    While apiKey is empty, progress stays on each device.
-window.FIREBASE_CONFIG = { apiKey: '', authDomain: '', projectId: '', appId: '' };
+// 2) The shared race between homes. These web keys are public by design;
+//    the database is protected by firestore.rules. Empty apiKey = each device on its own.
+window.FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyC6QZ__9N-k2W_MPGGiod-1qjgI4L4936M',
+  authDomain: 'salah-stars-640b4.firebaseapp.com',
+  projectId: 'salah-stars-640b4',
+  appId: '1:796697317728:web:6c2375a143a41272f58e05',
+};
