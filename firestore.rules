@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Race board: names, side, boat and page counts.
+    match /kids/{k} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && k.size() <= 40
+        && request.resource.data.name is string && request.resource.data.name.size() <= 24
+        && request.resource.data.side in ['g', 'b']
+        // a child's code can be set once, never swapped from the app
+        && (resource == null || request.resource.data.get('code', '') == resource.data.get('code', ''));
+    }
+    // Each child's prayer and reading log, so a parent's phone can approve it.
+    match /logs/{k} {
+      allow get, create, update: if request.auth != null && k.size() <= 40;
+    }
+  }
+}
