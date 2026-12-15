@@ -8,6 +8,7 @@ window.KIDS = [
   { name: "Ahmed M", ar: "أحمد", side: 'b', id: 'b-ahmed-a', code: '21f71e0b0964388705ce1686d19ec7d3' },
   { name: "Rodina M", ar: "رودينا", side: 'g', id: 'g-rodina-ahmed', code: 'c99b9c67e63a5a98411bae1808fc1d22' },
   { name: "Abdulrahman K", ar: "عبدالرحمن", side: 'b', code: 'f752bc30a7be1c16ed30d2e739d26495' },
+  { name: "Lana K", ar: "لنا", side: 'g', code: '8cea512eccffecc52c34d5c69647fe96' },
 ];
 
 // 2) Shared race between homes: paste your Firebase web keys here (see README).
