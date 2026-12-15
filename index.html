@@ -231,7 +231,7 @@ const car=([c,e])=>`<svg viewBox="0 0 100 64" aria-hidden="true"><path d="M5 45c
 const balloon=([c,e])=>`<svg viewBox="0 0 64 84" aria-hidden="true"><path d="M22 52 26 66M42 52 38 66" stroke="#7a4524" stroke-width="2"/><path d="M32 2C14 2 4 14 4 28c0 12 10 20 17 27h22c7-7 17-15 17-27C60 14 50 2 32 2z" fill="${COL[c]}"/><path d="M32 2c-8 4-12 14-12 26 0 11 3 20 6 27h12c3-7 6-16 6-27C44 16 40 6 32 2z" fill="#fff" opacity=".35"/><g transform="translate(32 28)">${em(e)}</g><path d="M20 53h24v4H20z" fill="#ffc92e"/><path d="M24 66h16l-2 14H26z" fill="#b3702f"/><path d="M23 65h18v4H23z" fill="#7a4524"/></svg>`;
 const ride=k=>k.side==='g'?balloon(k.sail):car(k.sail),noun=k=>k.side==='g'?'balloon':'car';
 function kids(){const m=new Map();const add=k=>{const id=k.id||slug(k.name,k.side);if(!m.has(id)){const h=[...id].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);const s=DB.st[id]||{},r=Cloud.rows[id]||{};
-  m.set(id,{id,name:k.name,ar:k.ar||'',side:k.side,code:k.code||r.code||'',sail:s.sail||r.sail||[h%8,(h>>4)%6],goal:s.goal||r.goal||'30'})}};
+  m.set(id,{id,name:k.name,ar:k.ar||'',side:k.side,code:k.code||r.code||'',sail:s.sail||r.sail||[h%8,(h>>>4)%6],goal:s.goal||r.goal||'30'})}};
  (DEMO?DEMOK:window.KIDS||[]).forEach(add);DB.added.forEach(add);for(const id in Cloud.rows)add({...Cloud.rows[id],id});return[...m.values()]}
 const kid=id=>kids().find(k=>k.id===id);
 // Every record carries u = when it changed. Whatever a change replaces is kept in `kept`, so no work is ever erased.
