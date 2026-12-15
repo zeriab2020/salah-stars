@@ -11,6 +11,7 @@ window.KIDS = [
   { name: "Lana K", ar: "لنا", side: 'g', code: '8cea512eccffecc52c34d5c69647fe96' },
   { name: "Tameem W", ar: "تميم", side: 'b', code: '4efbbe77710eb5c4fdd818349e1e89c4' },
   { name: "Taima W", ar: "تيماء", side: 'g', code: 'acb8e2e050714ee23ae45b6360c9c267' },
+  { name: "Maryam K", ar: "مريم", side: 'g', code: '68803bf16e104f5b3fe6b8049a33c9c1' },
 ];
 
 // 2) The shared race between homes. These web keys are public by design;
