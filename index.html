@@ -81,7 +81,7 @@ nav button{min-height:66px;display:grid;place-items:center;align-content:center;
 .x{width:46px;height:46px;border-radius:14px;background:var(--wash);font-size:24px;font-weight:800;flex:none}
 .mushaf{flex:1;max-width:820px;width:100%;margin:0 auto;padding:16px 18px 24px;font-family:AmiriQuran,Amiri,serif;font-size:clamp(25px,6.4vw,34px);line-height:2.35;direction:rtl;text-align:justify;color:#8c9ea4}
 .mushaf .ay{border-radius:12px;padding:3px 2px}.mushaf .ay.dn{color:var(--palm)}.mushaf .ay.cu{color:var(--ink);background:#ffe694;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.mushaf .w.hit{color:var(--palm)}.mushaf .sh{font-family:Baloo;text-align:center;background:var(--deep);color:#fff;border-radius:16px;font-size:22px;line-height:1.3;font-weight:700;padding:10px;margin:10px 0}.mushaf .bs{text-align:center;color:var(--ink)}
+.mushaf .w.hit{color:var(--palm)}.mushaf .w.nx{background:#ff9d2e;color:#12313d;border-radius:10px;padding:2px 5px;margin:0 -5px;box-shadow:0 0 0 3px #ff9d2e}#mm{height:14px;border-radius:9px;background:var(--wash);overflow:hidden}#mm i{display:block;height:100%;width:4%;background:var(--palm);border-radius:9px;transition:width .12s}.mushaf .sh{font-family:Baloo;text-align:center;background:var(--deep);color:#fff;border-radius:16px;font-size:22px;line-height:1.3;font-weight:700;padding:10px;margin:10px 0}.mushaf .bs{text-align:center;color:var(--ink)}
 .n{font-size:.72em;padding:0 4px;white-space:nowrap}
 .ctl{position:sticky;bottom:0;background:#fff;border-top:3px solid var(--line);padding:12px 14px calc(16px + env(safe-area-inset-bottom))}
 .ctl .in{max-width:820px;margin:auto;display:grid;gap:10px}.ctl .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ctl .btn{padding:8px 10px;line-height:1.15;min-height:64px}
@@ -436,7 +436,7 @@ const T={};async function timing(s){const id=rec()[0],k=id+'-'+s;if(T[k])return 
  if(o.length!==S(s).v.length+1)throw Error('timing');for(let a=1;a<o.length-1;a++)if(o[a+1][0]>o[a][0])o[a][1]=Math.min(o[a][1],o[a+1][0]);try{localStorage.setItem(c,JSON.stringify(o))}catch(e){}return T[k]=o}
 function openReader(j,n){const ay=portion(j,n).map(([s,a])=>{const w=toks(ayText([s,a])),idx=w.map((x,i)=>x.ok?i:-1).filter(i=>i>=0);if(OPEN.has(s+':'+a))idx.shift();return{s,a,w,idx,hit:new Set(),done:null,heard:0,voice:0}});
  R={j,n,ay,i:0,mode:null,lit:st(V.id).lit!=='n',again:false,since:0,next:50+Math.random()*30,had:!!reads(V.id)[j+'-'+n]};
- layer.innerHTML=`<div class="full" role="dialog" aria-label="Quran reader"><div class="rtop"><button class="x" data-a="quit" aria-label="Close">✕</button><div class="bar"><i id="rb"></i></div><b id="rc"></b><button class="btn w s" id="rs" data-a="sheikhs"></button></div><div class="mushaf" lang="ar" id="mu">${ay.map((y,i)=>(i===0||y.a===1?`<div class="sh">سورة ${S(y.s).n}</div>${y.a===1&&y.s!==1&&y.s!==9?'<div class="bs">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>':''}`:'')+`<span class="ay" id="a${i}">${y.w.map((w,q)=>`<span class="w" id="w${i}_${q}">${w.x}</span>`).join(' ')}</span> <span class="n">﴿${arn(y.a)}﴾</span> `).join('')}</div><div class="ctl"><div class="in"><div class="msg" id="rm" aria-live="polite"></div><div class="two" id="rbt"></div></div></div></div>`;
+ layer.innerHTML=`<div class="full" role="dialog" aria-label="Quran reader"><div class="rtop"><button class="x" data-a="quit" aria-label="Close">✕</button><div class="bar"><i id="rb"></i></div><b id="rc"></b><button class="btn w s" id="rs" data-a="sheikhs"></button></div><div class="mushaf" lang="ar" id="mu">${ay.map((y,i)=>(i===0||y.a===1?`<div class="sh">سورة ${S(y.s).n}</div>${y.a===1&&y.s!==1&&y.s!==9?'<div class="bs">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>':''}`:'')+`<span class="ay" id="a${i}">${y.w.map((w,q)=>`<span class="w" id="w${i}_${q}">${w.x}</span>`).join(' ')}</span> <span class="n">﴿${arn(y.a)}﴾</span> `).join('')}</div><div class="ctl"><div class="in"><div class="msg" id="rm" aria-live="polite"></div><div id="mm" hidden><i></i></div><div class="two" id="rbt"></div></div></div></div>`;
  const df=draftOf(V.id,j+'-'+n);if(df&&df.length===ay.length){ay.forEach((y,i)=>{y.done={e:'ear',m:'mic',v:'voice'}[df[i]]||null});R.i=ay.findIndex(y=>!y.done);if(R.i<0)R.i=ay.length}
  paint();say(df?'Welcome back. I kept your place.':'Pick one. You can change any time.')}
 function keep(){if(!R)return;const k=V.id+'|'+season()+'|'+R.j+'-'+R.n,s=R.ay.map(y=>y.done?y.done[0]:'-').join('');if(/[emv]/.test(s))DB.draft[k]=s;else delete DB.draft[k];save()}
@@ -447,7 +447,7 @@ function paint(scroll=true){if(!R||!$('#mu'))return;const d=R.ay.filter(y=>y.don
  if(!R.lit)$('#rbt').style.gridTemplateColumns='1fr';
  if(scroll&&R.i<R.ay.length)$('#a'+R.i).scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 function ayDone(m){const y=R.ay[R.i];y.done=m;keep();do R.i++;while(R.i<R.ay.length&&R.ay[R.i].done);if(R.i>=R.ay.length){stopAll();paint();say(R.lit?'You read the page. Now show what you know.':'You heard the whole page.');return false}paint();return true}
-function stopAll(){if(!R)return;R.mode=null;au.pause();Mic.stop()}
+function stopAll(){if(!R)return;R.mode=null;au.pause();Mic.stop();cursor()}
 function quit(){stopAll();R=null;close()}
 
 /* Sheikh: counts only seconds that really played; skipping does nothing. */
@@ -469,27 +469,45 @@ function still(y){R.since=0;R.next=60+Math.random()*50;const box=document.create
  const good=R.lit?pickWord(y):null;box.innerHTML=`<div class="card"><div class="band"></div><div class="p"><h1>${good?'Which word did you just hear?':'Are you still listening?'}</h1><div class="ch">${good?shuffle([good,...wrongs(good,y,2)]).map(x=>`<button data-a="still" data-v="${x===good?1:''}">${x}</button>`).join(''):'<button class="plain" data-a="still" data-v="1">Yes, I am here</button>'}</div></div></div>`;R.last=y;layer.append(box)}
 function stillAns(ok){$('#still').remove();if(!ok){const i=R.ay.indexOf(R.last);R.ay[i].done=null;R.i=i;keep();say('Let’s hear that one again.')}R.mode='ear';paint();cue()}
 
-/* Microphone: follows the child word by word; if the phone can't, it listens for a real voice. */
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+/* Microphone: follows the child word by word when the phone can turn speech into text.
+   If that is missing, silent, stuck or refused, it switches by itself to listening for a real voice. */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,inClaude=/ Claude\//.test(navigator.userAgent);
 const Mic={on:false,kind:SR?'words':'voice',
- async start(){this.on=true;this.kind==='words'?this.words():this.voice()},
- stop(){this.on=false;try{this.r&&this.r.abort()}catch(e){}this.r=null;clearInterval(this.iv);this.str&&this.str.getTracks().forEach(t=>t.stop());this.str=null;this.ctx&&this.ctx.close().catch(()=>{});this.ctx=null},
- words(){const r=this.r=new SR();r.lang='ar-SA';r.continuous=true;r.interimResults=true;const me=R;let from=null,t0=Date.now(),errs='';
-  r.onresult=e=>{if(R!==me||R.mode!=='mic')return;this.fail=0;const h=[];for(const x of e.results)h.push(...x[0].transcript.split(/\s+/).map(skel).filter(Boolean));if(from===null)from=[R.i,0];hear(h,from,t0)};
-  r.onerror=e=>errs=e.error;
-  r.onend=()=>{if(!this.on||this.r!==r||R!==me)return;if(errs==='not-allowed')return this.no();if(errs==='service-not-allowed'||errs==='language-not-supported'||((errs==='network'||errs==='audio-capture')&&(this.fail=(this.fail||0)+1)>1)){this.kind='voice';return this.voice()}setTimeout(()=>this.on&&this.r===r&&this.words(),250)};
-  try{r.start();say('I’m listening. Read the yellow ayah.')}catch(e){this.kind='voice';this.voice()}},
- no(){stopAll();paint(false);say('The microphone is off. Ask a grown-up to allow it, or listen to the Sheikh.')},
- async voice(){const me=R;try{this.str=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return this.no()}if(!this.on||R!==me)return this.stop();
-  this.ctx=new(window.AudioContext||webkitAudioContext)();const an=this.ctx.createAnalyser();an.fftSize=1024;this.ctx.createMediaStreamSource(this.str).connect(an);const b=new Float32Array(1024);let floor=.01;say('I’m listening. Read the yellow ayah aloud.');
-  this.iv=setInterval(()=>{if(R!==me||R.mode!=='mic')return;an.getFloatTimeDomainData(b);const v=Math.sqrt(b.reduce((s,x)=>s+x*x,0)/b.length);if(v<floor*1.500)floor=floor*.95+v*.05;const y=R.ay[R.i];if(v>Math.max(.012,floor*2.500))y.voice+=.1;
-   const n=y.w.filter(w=>w.ok).length,need=Math.max(1.5,n*.45),k=Math.min(n,Math.floor(y.voice/need*n));y.w.filter(w=>w.ok).slice(0,k).forEach(w=>$(`#w${R.i}_${y.w.indexOf(w)}`)?.classList.add('hit'));if(y.voice>=need)ayDone('voice')},100)}
+ start(){this.on=true;meter(0);say('Starting the microphone…');this.kind==='words'?this.words():this.voice()},
+ stop(){this.on=false;this.drop();clearInterval(this.iv);this.str&&this.str.getTracks().forEach(t=>t.stop());this.str=null;try{this.src&&this.src.disconnect()}catch(e){}this.src=null;meter(-1)},
+ drop(){clearInterval(this.wd);const r=this.r;this.r=null;try{r&&r.abort()}catch(e){}},
+ toVoice(keep){if(!this.on||this.going)return;this.going=true;if(keep)this.kind='voice';this.drop();setTimeout(()=>{this.going=false;if(this.on&&R&&R.mode==='mic')this.voice()},350)},
+ words(){const me=R;let r;try{r=this.r=new SR()}catch(e){return this.toVoice(true)}
+  r.lang='ar-SA';r.continuous=true;r.interimResults=true;const t0=Date.now();let from=null,err='',audio=0,sound=0,res=0;
+  r.onaudiostart=()=>{audio=Date.now();say('I’m listening. Read the yellow ayah aloud.')};
+  r.onsoundstart=r.onspeechstart=()=>{sound=sound||Date.now();meter(.6)};r.onsoundend=r.onspeechend=()=>meter(.08);
+  r.onresult=e=>{if(R!==me||R.mode!=='mic'||this.r!==r)return;res=Date.now();this.last=res;meter(.5+Math.random()*.5);const h=[];for(const x of e.results)h.push(...x[0].transcript.split(/\s+/).map(skel).filter(Boolean));if(from===null)from=[R.i,0];hear(h,from,t0)};
+  r.onerror=e=>err=e.error;
+  r.onend=()=>{if(!this.on||this.r!==r||R!==me)return;if(err&&err!=='no-speech'&&err!=='aborted')return this.toVoice(true);if(!audio&&Date.now()-t0<1500&&(this.quick=(this.quick||0)+1)>2)return this.toVoice(true);clearInterval(this.wd);setTimeout(()=>this.on&&this.r===r&&this.words(),250)};
+  clearInterval(this.wd);this.since=this.since||Date.now();
+  this.wd=setInterval(()=>{if(!this.on||this.r!==r||R!==me||!R.ay[R.i])return;const n=Date.now(),y=R.ay[R.i],k=y.w.filter(w=>w.ok).length;
+   if(!audio&&n-t0>6000||sound&&!res&&n-sound>6000||!res&&!this.last&&n-this.since>11000)return this.toVoice(true);
+   if(n-Math.max(y.t||0,this.since)>Math.max(12000,k*1600))this.toVoice(false)},400);
+  try{r.start()}catch(e){this.toVoice(true)}},
+ no(){stopAll();paint(false);say(inClaude?'This window inside Claude blocks the microphone. Open the link in Chrome or Safari to read aloud.':'The microphone is not allowed. Tap the lock or aA next to the web address, allow the microphone, then try again.')},
+ async voice(){const me=R;clearInterval(this.iv);let s;try{s=await navigator.mediaDevices.getUserMedia({audio:{autoGainControl:true,noiseSuppression:false,echoCancellation:false}})}catch(e){if(R!==me||!this.on)return;if(e&&(e.name==='NotFoundError'||e.name==='NotReadableError')){stopAll();paint(false);return say('I can’t find a free microphone on this device. Close other apps that use it, or listen to the Sheikh.')}return this.no()}
+  if(!this.on||R!==me)return s.getTracks().forEach(t=>t.stop());this.str=s;
+  AC=AC||new(window.AudioContext||webkitAudioContext)();if(AC.state!=='running')await AC.resume().catch(()=>{}); // the sound engine unlocked by the tap
+  if(!this.on||R!==me)return;const an=AC.createAnalyser();an.fftSize=1024;this.src=AC.createMediaStreamSource(s);this.src.connect(an);const b=new Float32Array(1024);let floor=.01,lt=Date.now(),quiet=Date.now();say('I’m listening. Read the yellow ayah aloud.');
+  this.iv=setInterval(()=>{if(R!==me||R.mode!=='mic'||!R.ay[R.i])return;an.getFloatTimeDomainData(b);const v=Math.sqrt(b.reduce((q,x)=>q+x*x,0)/b.length),n=Date.now(),dt=Math.min(.3,(n-lt)/1e3);lt=n;if(v<floor*1.5)floor=Math.max(.0008,floor*.95+v*.05);const loud=v>Math.max(.005,floor*2.2);meter(Math.min(1,v*9));
+   if(loud){quiet=n;me.ay[R.i].voice+=dt}else if(n-quiet>6000){quiet=n;say('I can’t hear you. Come closer and read louder.')}
+   if(loud&&/can’t hear|Starting/.test($('#rm')?.textContent||''))say('I hear you. Keep reading.');
+   const y=R.ay[R.i],w=y.w.map((x,q)=>x.ok?q:-1).filter(q=>q>=0),need=Math.max(1.5,w.length*.45),k=Math.min(w.length,Math.floor(y.voice/need*w.length));w.slice(0,k).forEach(q=>$(`#w${R.i}_${q}`)?.classList.add('hit'));cursor();if(y.voice>=need)ayDone('voice')},100)}
 };
+// The small bar that shows the microphone hears something (-1 hides it).
+function meter(v){const m=$('#mm');if(!m)return;m.hidden=v<0;m.firstChild.style.width=Math.max(4,Math.min(100,v*100))+'%'}
+// The moving highlighter: the next word to read.
+function cursor(){document.querySelectorAll('.w.nx').forEach(e=>e.classList.remove('nx'));if(!R||R.mode!=='mic'||!R.ay[R.i])return;const y=R.ay[R.i];let last=-1;y.w.forEach((w,q)=>{if($(`#w${R.i}_${q}`)?.classList.contains('hit'))last=q});const q=y.w.findIndex((w,i)=>i>last&&w.ok);if(q<0)return;const e=$(`#w${R.i}_${q}`);e.classList.add('nx');const r=e.getBoundingClientRect(),c=$('.ctl').getBoundingClientRect().top;if(r.bottom>c-20||r.top<70)e.scrollIntoView({block:'center'})}
 function hear(h,from,t0){let flat=[];for(let i=from[0];i<R.ay.length;i++)R.ay[i].idx.forEach(q=>flat.push([i,q,R.ay[i].w[q].k]));const hits=align(flat.map(x=>x[2]),h,0);
  for(const z of hits){const[i,q]=flat[z];if(i<=R.i+1){R.ay[i].hit.add(q);$(`#w${i}_${q}`)?.classList.add('hit')}}
  for(let guard=0;guard<40&&R.ay[R.i];guard++){const y=R.ay[R.i],n=y.idx.length,last=y.idx.slice(-2).some(q=>y.hit.has(q));
-  const real=n*220;const ok=n?y.hit.size>=Math.ceil(n*.6)&&last&&Date.now()-(y.t||t0)>=real:h.length>0&&Date.now()-(y.t||t0)>900;if(!ok)break;if(!ayDone('mic'))break;if(R.ay[R.i])R.ay[R.i].t=Date.now()}}
-function mic(){if(R.mode==='mic'){stopAll();paint(false);return say('Paused.')}stopAll();R.mode='mic';R.ay[R.i].t=Date.now();paint();Mic.start()}
+  const real=n*220;const ok=n?y.hit.size>=Math.ceil(n*.6)&&last&&Date.now()-(y.t||t0)>=real:h.length>0&&Date.now()-(y.t||t0)>900;if(!ok)break;if(!ayDone('mic'))break;if(R.ay[R.i])R.ay[R.i].t=Date.now()}cursor()}
+function mic(){if(R.mode==='mic'){stopAll();paint(false);return say('Paused.')}stopAll();if(inClaude){R.mode=null;return Mic.no()}R.mode='mic';R.ay[R.i].t=Date.now();Mic.since=Mic.last=Mic.quick=0;Mic.going=false;paint();cursor();Mic.start()}
 
 /* Questions after the page: guessing sends you back to the ayah. */
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
