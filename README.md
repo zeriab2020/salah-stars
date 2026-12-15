@@ -24,6 +24,9 @@ Without this, each device shows only its own kids.
 
 The 4-number codes keep kids out of each other's names. They are not strong security: someone technical could get around them, so share the link only with the families and keep nothing private in the app.
 
+## Salah bell
+On by itself at all five prayers while the app is open and someone has tapped it once. With the app closed, use Grown-ups > Get 60 days of calendar alerts.
+
 ## Progress is never erased by an update
 - Work is saved per child under a fixed id. When you rename a child, keep the `id:` on their line in `config.js` (or add it), so their work stays attached.
 - Progress lives in each device's browser until the shared race (Firebase) is on. Clearing browser data deletes it, so use Grown-ups > Save a backup each week.
