@@ -195,9 +195,9 @@ const Cloud={on:false,err:'',rows:{},w:{},ready:{},
  fail(e){this.err=String(e.message||e);console.error(e)},
  // Wait for the real online copy, join it with this device, then send only what is missing or newer here.
  link(id){if(!this.on||this.w[id])return;const f=this.f,ref=f.doc(this.db,'logs',id);
-  this.w[id]=f.onSnapshot(ref,{includeMetadataChanges:true},s=>{const far=s.exists()?s.data():{};DB.st[id]=merge(st(id),far);save();
+  this.w[id]=f.onSnapshot(ref,{includeMetadataChanges:true},s=>{const far=s.exists()?s.data():{};const was=JSON.stringify(st(id).place||0);DB.st[id]=merge(st(id),far);save();if(R&&V.id===id&&!R.mode&&!R.q&&!R.ay.some(y=>y.done)&&was!==JSON.stringify(st(id).place||0)&&draftOf(id,R.j+'-'+R.n))openReader(R.j,R.n);
    if(!this.ready[id]&&!s.metadata.fromCache){this.ready[id]=true;const d=newer(DB.st[id],far);if(d)f.setDoc(ref,plain(d),{merge:true}).catch(e=>this.fail(e));this.board(id)}refresh()},e=>this.fail(e))},
- put(id,obj){if(!this.on||!this.ready[id])return;this.f.setDoc(this.f.doc(this.db,'logs',id),plain(obj),{merge:true}).catch(e=>this.fail(e));this.board(id)},
+ put(id,obj,quiet){if(!this.on||!this.ready[id])return;this.f.setDoc(this.f.doc(this.db,'logs',id),plain(obj),{merge:true}).catch(e=>this.fail(e));if(!quiet)this.board(id)},
  board(id,add){const k=kid(id);if(this.on&&k&&(this.ready[id]||add))this.f.setDoc(this.f.doc(this.db,'kids',id),plain(pub(k))).catch(e=>this.fail(e))}
 };
 // Redraw when another home changes something, but never while someone is typing or reading.
@@ -391,7 +391,15 @@ function saveSalah(w){DB.pt=null;const r={s:P.kind,at:+NOW(),q:P.q,...(P.late?{l
 /* ---- the path: a road for cars, a flower path for balloons ---- */
 const dayName=d=>{const t=salahDay(NOW());return d===t?'Today':d===addDays(t,-1)?'Yesterday':new Date(d+'T12:00Z').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'UTC'})};
 const firstMs=id=>{const s=st(id);return Math.min(s.firstAt||Infinity,...Object.values(s.days||{}).flatMap(d=>Object.values(d)).filter(Boolean).map(r=>r.at||Infinity))};
-const draftOf=(id,key)=>DB.draft[id+'|'+season()+'|'+key];
+/* The place inside a half-read page: d = ayahs done, p = exact second with the Sheikh. It goes online, so it follows the child to any device. */
+const placeKey=key=>season()+'_'+key;
+const placeOf=(id,key)=>{const x=(st(id).place||{})[placeKey(key)];return x&&!x.x?x:null};
+const draftOf=(id,key)=>{const x=placeOf(id,key);return x?x.d||(x.p?'-':''):''};
+const waiting={};let placeT=0;
+function setPlace(id,key,d,p,now){const s=st(id),k=placeKey(key),old=(s.place||{})[k];if(!d&&!p&&(!old||old.x))return;(s.place||(s.place={}))[k]={d:d||'',p:p||null,x:d||p?0:1,u:Date.now()};save();(waiting[id]||(waiting[id]={}))[k]=1;if(now)sendPlace();else if(!placeT)placeT=setTimeout(sendPlace,15000)}
+function sendPlace(){clearTimeout(placeT);placeT=0;for(const id in waiting){const o={};for(const k in waiting[id])o[k]=st(id).place[k];delete waiting[id];Cloud.put(id,{place:o},true)}}
+// Places saved by earlier versions move into the child's own record.
+function movePlaces(){for(const[src,f]of[['draft','d'],['pos','p']]){for(const k in DB[src]||{}){const[id,z,key]=k.split('|');if(!key)continue;const s=st(id),q=z+'_'+key,pl=s.place||(s.place={});if(!pl[q]||!pl[q].x&&!pl[q][f])pl[q]={d:'',p:null,...pl[q],[f]:DB[src][k],x:0,u:Date.now()}}DB[src]={}}save()}
 const MARK={mic:'#1c8a4c',ear:'#1f74a8',done:'#1c8a4c',gold:'#1c8a4c',ok:'#1c8a4c',fl:'#ffc92e',wait:'#e08a1e',part:'#ffe694',missed:'#fff',off:'#e3e9ea',now:'#fff',later:'#fff'};
 // nodes: {t text or icon, c state, l label, a action, v value, d day, n spoken name}; at = last stop reached
 function road(k,nodes,at,o={}){const C=5,W=360,m=48,g=66,H=o.h||(nodes.some(x=>x.l)?104:88),top=o.days?76:64,girl=k.side==='g';
@@ -423,7 +431,7 @@ function vPath(k){const q=V.path==='quran',s=st(k.id),zs=['warmup',...Object.key
 /* ---- backups: joining two records never drops work ---- */
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'salah-quran-stars',v:1,saved:new Date().toISOString(),db:{st:DB.st,added:DB.added,mine:DB.mine,draft:DB.draft,off:DB.off,ram:DB.ram}})],{type:'application/json'}));a.download='salah-quran-backup-'+today()+'.json';document.body.append(a);a.click();a.remove();toast('Backup saved to Downloads')}
 async function restore(file){try{const b=JSON.parse(await file.text());if(b.app!=='salah-quran-stars'||!b.db||typeof b.db.st!=='object')throw 0;const d=b.db,before=total();
-  for(const id in d.st)DB.st[id]=merge(d.st[id],st(id));for(const a of d.added||[])if(!DB.added.some(x=>slug(x.name,x.side)===slug(a.name,a.side)))DB.added.push(a);for(const id of d.mine||[])if(!DB.mine.includes(id))DB.mine.push(id);DB.draft={...d.draft,...DB.draft};for(const id in d.off||{})DB.off[id]={...d.off[id],...DB.off[id]};
+  for(const id in d.st)DB.st[id]=merge(d.st[id],st(id));for(const a of d.added||[])if(!DB.added.some(x=>slug(x.name,x.side)===slug(a.name,a.side)))DB.added.push(a);for(const id of d.mine||[])if(!DB.mine.includes(id))DB.mine.push(id);DB.draft=d.draft||{};movePlaces();for(const id in d.off||{})DB.off[id]={...d.off[id],...DB.off[id]};
   save();for(const id in d.st)if(Cloud.on){Cloud.link(id);Cloud.put(id,st(id))}draw();toast(`Backup added: ${total()-before} more salah and pages`)}catch(e){toast('That is not a backup from this app')}}
 const total=()=>Object.keys(DB.st).reduce((n,id)=>n+Object.keys(st(id).read||{}).reduce((a,z)=>a+Object.keys(reads(id,z)).length,0)+Object.values(st(id).days||{}).reduce((a,d)=>a+Object.values(d).filter(r=>r&&r.s!=='no').length,0),0);
 
@@ -444,7 +452,8 @@ function openReader(j,n){const ay=portion(j,n).map(([s,a])=>{const w=toks(ayText
  layer.innerHTML=`<div class="full" role="dialog" aria-label="Quran reader"><div class="rtop"><button class="x" data-a="quit" aria-label="Close">✕</button><div class="bar"><i id="rb"></i></div><b id="rc"></b><button class="btn w s" id="rs" data-a="sheikhs"></button></div><div class="mushaf" lang="ar" id="mu">${ay.map((y,i)=>(i===0||y.a===1?`<div class="sh">سورة ${S(y.s).n}</div>${y.a===1&&y.s!==1&&y.s!==9?'<div class="bs">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>':''}`:'')+`<span class="ay" id="a${i}">${y.w.map((w,q)=>`<span class="w" id="w${i}_${q}">${w.x}</span>`).join(' ')}</span> <span class="n">﴿${arn(y.a)}﴾</span> `).join('')}</div><div class="ctl"><div class="in"><div class="msg" id="rm" aria-live="polite"></div><div id="mm" hidden><i></i></div><div class="two" id="rbt"></div></div></div></div>`;
  const df=draftOf(V.id,j+'-'+n);if(df&&df.length===ay.length){ay.forEach((y,i)=>{y.done={e:'ear',m:'mic',v:'voice'}[df[i]]||null});R.i=ay.findIndex(y=>!y.done);if(R.i<0)R.i=ay.length}
  paint();say(df?'Welcome back. I kept your place.':'Pick one. You can change any time.')}
-function keep(){if(!R)return;const k=V.id+'|'+season()+'|'+R.j+'-'+R.n,s=R.ay.map(y=>y.done?y.done[0]:'-').join('');if(/[emv]/.test(s))DB.draft[k]=s;else delete DB.draft[k];save()}
+function marks(){const s=R.ay.map(y=>y.done?y.done[0]:'-').join('');return/[emv]/.test(s)?s:''}
+function keep(){if(R)setPlace(V.id,R.j+'-'+R.n,marks(),null)}
 const say=t=>{const e=$('#rm');if(e)e.textContent=t};
 function paint(scroll=true){if(!R||!$('#mu'))return;const d=R.ay.filter(y=>y.done).length;$('#rb').style.width=d/R.ay.length*100+'%';$('#rc').textContent=`${d}/${R.ay.length}`;$('#rs').textContent='Change sheikh';
  R.ay.forEach((y,i)=>{$('#a'+i).className='ay'+(y.done?' dn':'')+(i===R.i?' cu':'')});
@@ -459,16 +468,15 @@ addEventListener('pointermove',e=>{if(Math.abs(e.screenX-mx)+Math.abs(e.screenY-
 for(const t of['pointerdown','touchmove','wheel','keydown'])addEventListener(t,alive,{passive:true});
 setInterval(()=>{if(!R||R.mode!=='ear')return;const q=Date.now()-lastMove;if(q>=IDLE){stopAll();paint(false);say('I saved your place.');asleep()}else if(q>=IDLE*.85&&!R.warned){R.warned=true;say('Are you there? Move your finger or the mouse.')}},500);
 function asleep(){const y=R.ay[R.i],box=document.createElement('div');box.className='ov';box.id='still';box.innerHTML=`<div class="card"><div class="band"></div><div class="p"><h1>I stopped the Sheikh</h1><p>You did not move for 2 minutes, so I was not sure you were listening. Your place is saved at ${S(y.s).t}, ayah ${y.a}.</p><button class="btn" data-a="awake">I am here, keep listening</button><button class="btn w" data-a="rest">Stop for now</button></div></div>`;layer.append(box);$('button',box).focus({preventScroll:true})}
-const posKey=()=>V.id+'|'+season()+'|'+R.j+'-'+R.n;
-function savePos(){const y=R.ay[R.i];if(R.mode!=='ear'||!y||!R.t||!(y.heard>3))return;DB.pos[posKey()]={i:R.i,r:rec()[0],t:+au.currentTime.toFixed(1),h:+y.heard.toFixed(1)};save()}
+function savePos(){const y=R.ay[R.i];if(R.mode!=='ear'||!y||!R.t||!(y.heard>3))return;setPlace(V.id,R.j+'-'+R.n,marks(),{i:R.i,r:rec()[0],t:+au.currentTime.toFixed(1),h:+y.heard.toFixed(1)},true)}
 function stopAll(){if(!R)return;savePos();R.mode=null;au.pause();Mic.stop();cursor()}
-function quit(){stopAll();R=null;close()}
+function quit(){stopAll();R=null;sendPlace();close()}
 
 /* Sheikh: counts only seconds that really played; skipping does nothing. */
 async function sheikh(){if(R.mode==='ear'){stopAll();paint(false);return say('Paused.')}stopAll();R.mode='ear';R.warned=false;lastMove=Date.now();paint();say('Getting the Sheikh…');
  // start silently inside the tap, so iPhones allow the sound that follows
  const u=AUD(R.ay[R.i].s);if(au.dataset.u!==u){au.dataset.u=u;au.src=u}au.muted=true;au.play().catch(()=>{});await cue()}
-async function cue(){const me=R,y=R.ay[R.i];try{const t=await timing(y.s);if(R!==me||R.mode!=='ear')return;me.t=t;const u=AUD(y.s),sv=DB.pos[posKey()],mid=sv&&sv.i===me.i&&sv.r===rec()[0]&&sv.t>t[y.a][0]&&sv.t<t[y.a][1];const p=mid?Math.max(t[y.a][0],sv.t-2):t[y.a][0],h0=mid?Math.max(0,sv.h-(sv.t-p)):0;delete DB.pos[posKey()];
+async function cue(){const me=R,y=R.ay[R.i];try{const t=await timing(y.s);if(R!==me||R.mode!=='ear')return;me.t=t;const u=AUD(y.s),sv=(placeOf(V.id,R.j+'-'+R.n)||{}).p,mid=sv&&sv.i===me.i&&sv.r===rec()[0]&&sv.t>t[y.a][0]&&sv.t<t[y.a][1];const p=mid?Math.max(t[y.a][0],sv.t-2):t[y.a][0],h0=mid?Math.max(0,sv.h-(sv.t-p)):0;
   if(au.dataset.u!==u){au.dataset.u=u;au.src=u}const near=!au.paused&&!au.muted&&Math.abs(au.currentTime-p)<.6;if(!near){if(au.readyState<1)await new Promise((r,j)=>{au.onloadedmetadata=r;au.onerror=()=>j(Error('audio'))});au.currentTime=p}au.muted=false;
   y.heard=h0;me.lt=au.currentTime;if(au.paused)await au.play();if(R===me&&R.mode==='ear')say('Follow the yellow words with your finger.')}
  catch(e){if(R!==me||e.name==='AbortError')return;R.mode=null;au.dataset.u='';paint(false);say(e.name==='NotAllowedError'?'Tap Listen again to start.':noSound())}}
@@ -539,7 +547,7 @@ let lockq=false;function ans(btn){if(lockq)return;lockq=true;const ok=!!btn.data
  setTimeout(()=>{lockq=false;if(!R)return;if(++R.qi<R.q.length)return quiz();$('#still').remove();const bad=R.ay.filter(y=>y.redo);if(!bad.length)return pageDone();
   R.again=true;bad.forEach(y=>{y.done=null;y.hit.clear();y.voice=0;y.heard=0;const i=R.ay.indexOf(y);y.w.forEach((_,q)=>$(`#w${i}_${q}`).classList.remove('hit'))});R.i=R.ay.indexOf(bad[0]);keep();paint();say(`Good try. Read ${bad.length===1?'this ayah':'these '+bad.length+' ayahs'} again, then try once more.`)},700)}
 function pageDone(){const a=R.ay.map(y=>y.done),m=a.filter(x=>x==='ear').length>a.length/2?'ear':a.includes('voice')?'voice':'mic',{j,n}=R,key=j+'-'+n,old=reads(V.id)[key];
- delete DB.draft[V.id+'|'+season()+'|'+key];delete DB.pos[V.id+'|'+season()+'|'+key];if(!old)put(V.id,['read',season(),key],{m,at:+NOW(),x:0});else if(old.m==='ear'&&m!=='ear')put(V.id,['read',season(),key],{m,at:old.at,x:0});save();
+ setPlace(V.id,key,'',null,true);if(!old)put(V.id,['read',season(),key],{m,at:+NOW(),x:0});else if(old.m==='ear'&&m!=='ear')put(V.id,['read',season(),key],{m,at:old.at,x:0});save();
  R=null;bell();setTimeout(confetti,60);const full=juzFull(V.id,j),nx=portions(j).findIndex((_,x)=>!reads(V.id)[j+'-'+x]);
  modal(`<div style="width:150px;margin:auto">${ride(kid(V.id))}</div><h1>${full?`Juz ${j} is read. Mashallah!`:`Your ${noun(kid(V.id))} moved!`}</h1><p>${old&&!(old.m==='ear'&&m!=='ear')?'You read this page again. Well done.':`Page ${n+1} is done. ${m==='ear'?'Read one aloud next time for 2 stars.':'You read aloud, so you get 2 stars.'}`}${full?' Now recite a page to a grown-up so they can sign it.':''}</p>${nx>=0?`<button class="btn" data-a="read" data-v="${nx}" data-j="${j}">Next page</button>`:''}<button class="btn w" data-a="close">Finish for now</button>`)}
 
@@ -586,6 +594,6 @@ document.addEventListener('change',e=>{const b=e.target.closest('[data-c]');if(!
 let FAST=1;
 
 if(DEMO)demoFill();
-draw();tick();setInterval(tick,15000);Cloud.start();
+movePlaces();draw();tick();setInterval(tick,15000);Cloud.start();addEventListener('pagehide',()=>{stopAll();sendPlace()});document.addEventListener('visibilitychange',()=>document.hidden&&sendPlace());
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>

@@ -25,7 +25,7 @@ On by itself at all five prayers while the app is open and someone has tapped it
 
 ## Progress is never erased by an update
 - Work is saved per child under a fixed id. When you rename a child, keep the `id:` on their line in `config.js` (or add it), so their work stays attached.
-- Progress is saved on the device and online. It comes back after a child opens their name again on any device. Grown-ups > Save a backup makes an extra copy.
+- Progress is saved on the device and online. It comes back after a child opens their name again on any device, even the place inside a half-read page. Grown-ups > Save a backup makes an extra copy.
 - The downloaded file and the website keep separate progress. Move it with Save a backup, then Add from a backup.
 
 ## Sources
