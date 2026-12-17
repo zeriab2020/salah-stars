@@ -487,7 +487,7 @@ const T={};async function timing(s){const id=rec()[0],k=id+'-'+s;if(T[k])return 
  const r=await fetch(`https://mp3quran.net/api/v3/ayat_timing?surah=${s}&read=${id}`);if(!r.ok)throw Error('timing');const o=[];for(const x of await r.json())if(x.ayah>0)o[x.ayah]=[x.start_time/1e3,x.end_time/1e3];
  if(o.length!==S(s).v.length+1)throw Error('timing');for(let a=1;a<o.length-1;a++)if(o[a+1][0]>o[a][0])o[a][1]=Math.min(o[a][1],o[a+1][0]);try{localStorage.setItem(c,JSON.stringify(o))}catch(e){}return T[k]=o}
 function openReader(j,n){tuneStop(true);const ay=portion(j,n).map(([s,a])=>{const w=toks(ayText([s,a])),idx=w.map((x,i)=>x.ok?i:-1).filter(i=>i>=0);if(OPEN.has(s+':'+a))idx.shift();return{s,a,w,idx,hit:new Set(),done:null,heard:0,voice:0}});
- R={j,n,ay,i:0,mode:null,lit:st(V.id).lit!=='n'};
+ R={j,n,ay,i:0,mode:null,lit:st(V.id).lit!=='n'};new Set(ay.map(y=>y.s)).forEach(s=>timing(s).catch(()=>{}));
  layer.innerHTML=`<div class="full" role="dialog" aria-label="Quran reader"><div class="rtop"><button class="x" data-a="quit" aria-label="Close">✕</button><div class="bar"><i id="rb"></i></div><b id="rc"></b><button class="btn w s" id="rs" data-a="sheikhs"></button></div><div class="mushaf" lang="ar" id="mu">${ay.map((y,i)=>(i===0||y.a===1?`<div class="sh">سورة ${S(y.s).n}</div>${y.a===1&&y.s!==1&&y.s!==9?'<div class="bs">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>':''}`:'')+`<span class="ay" id="a${i}">${y.w.map((w,q)=>`<span class="w" id="w${i}_${q}">${w.x}</span>`).join(' ')}</span> <span class="n">﴿${arn(y.a)}﴾</span> `).join('')}</div><div class="ctl"><div class="in"><div class="msg" id="rm" aria-live="polite"></div><div id="mm" hidden><i></i></div><div class="two" id="rbt"></div></div></div></div>`;
  const df=draftOf(V.id,j+'-'+n);if(df&&df.length===ay.length){ay.forEach((y,i)=>{y.done={e:'ear',m:'mic',v:'voice'}[df[i]]||null});R.i=ay.findIndex(y=>!y.done);if(R.i<0)R.i=ay.length}
  DB.open={id:V.id,j,n,at:Date.now()};save();
@@ -516,20 +516,19 @@ function quit(){stopAll();R=null;DB.open=null;save();sendPlace();close()}
 
 /* Sheikh: counts only seconds that really played; skipping does nothing. */
 async function sheikh(){adhanStop();if(R.mode==='ear'){stopAll();paint(false);return say('Paused.')}stopAll();R.mode='ear';R.warned=false;lastMove=Date.now();paint();say('Getting the Sheikh…');awake(true);
- // start silently inside the tap, so iPhones allow the sound that follows
- const u=AUD(R.ay[R.i].s);if(au.dataset.u!==u){au.dataset.u=u;au.src=u}au.muted=true;au.play().catch(()=>{});await cue()}
-const nap=ms=>new Promise(r=>setTimeout(r,ms));
-// Go to the exact second and make sure the phone really went there. After the screen was off, a phone may have dropped
-// the sound and would start the surah again from its first ayah, so it stays silent until the place is right.
-async function goTo(p,still){for(let k=0;k<14&&still();k++){if(au.readyState<1){await Promise.race([new Promise((r,j)=>{au.addEventListener('loadedmetadata',r,{once:true});au.addEventListener('error',()=>j(Error('audio')),{once:true})}),nap(k?6000:3000)]);if(au.readyState<1){if(k>2)throw Error('audio');au.load()}if(!still())return;if(au.paused)await au.play()}
-  if(Math.abs(au.currentTime-p)>.3){const w=Promise.race([new Promise(r=>au.addEventListener('seeked',r,{once:true})),nap(1500)]);au.currentTime=p;await w}
-  if(au.paused&&still())await au.play();const c=au.currentTime;if(c>=p-.4&&c<p+2.5)return;await nap(150)}if(still())throw Error('place')}
-async function cue(){const me=R,y=R.ay[R.i];try{const t=await timing(y.s);if(R!==me||R.mode!=='ear')return;me.t=t;const u=AUD(y.s),sv=(placeOf(V.id,R.j+'-'+R.n)||{}).p,mid=sv&&sv.i===me.i&&sv.r===rec()[0]&&sv.t>t[y.a][0]&&sv.t<t[y.a][1];const p=mid?Math.max(t[y.a][0],sv.t-2):y.a===1?0:t[y.a][0],h0=mid?Math.max(0,sv.h-(sv.t-p)):0;
-  if(au.dataset.u!==u){au.dataset.u=u;au.src=u}const near=!au.paused&&!au.muted&&Math.abs(au.currentTime-p)<.6;if(!near){au.muted=true;await goTo(p,()=>R===me&&R.mode==='ear')}if(R!==me||R.mode!=='ear')return;
-  y.heard=h0;me.lt=au.currentTime;me.from=p;me.y=y;au.muted=false;if(au.paused)await au.play();if(R===me&&R.mode==='ear')say('Follow the yellow words with your finger.')}
- catch(e){if(R!==me||e.name==='AbortError')return;R.mode=null;au.dataset.u='';paint(false);say(e.name==='NotAllowedError'?'Tap Listen again to start.':noSound())}}
+ // Phones only allow sound that starts inside the tap. With the ayah times ready, cue() starts it right here. If not, wake the player now and start when they arrive.
+ if(!T[rec()[0]+'-'+R.ay[R.i].s]){const u=AUD(R.ay[R.i].s);if(au.dataset.u!==u){au.dataset.u=u;au.src=u}au.play().catch(()=>{});au.pause()}await cue()}
+// The Sheikh is never muted: some phones freeze or drop a muted sound, and then nothing is ever heard.
+function playAt(u,p){if(au.dataset.u===u&&!au.error&&au.readyState>0){if(Math.abs(au.currentTime-p)>.3)au.currentTime=p}else{au.dataset.u=u;au.src=u+(p>.3?'#t='+p.toFixed(2):'')}return au.play()}
+async function cue(){const me=R,y=R.ay[R.i];try{const t=T[rec()[0]+'-'+y.s]||await timing(y.s);if(R!==me||R.mode!=='ear')return;me.t=t;const u=AUD(y.s),sv=(placeOf(V.id,R.j+'-'+R.n)||{}).p,mid=sv&&sv.i===me.i&&sv.r===rec()[0]&&sv.t>t[y.a][0]&&sv.t<t[y.a][1];const p=mid?Math.max(t[y.a][0],sv.t-2):y.a===1?0:t[y.a][0],h0=mid?Math.max(0,sv.h-(sv.t-p)):0;
+  const near=au.dataset.u===u&&!au.paused&&Math.abs(au.currentTime-p)<.6;y.heard=h0;me.from=p;me.y=y;me.jn=0;me.jt=Date.now();me.lt=near?au.currentTime:p;if(!near)await playAt(u,p);if(R===me&&R.mode==='ear')say('Follow the yellow words with your finger.')}
+ catch(e){if(R!==me||R.mode!=='ear'||e.name==='AbortError')return;stopAll();au.dataset.u='';paint(false);say(e.name==='NotAllowedError'?'Tap Listen again to start.':noSound())}}
+// Never leave a child waiting in silence: say when the internet is slow, and give the button back if nothing comes.
+let wt=-1,ws=0;setInterval(()=>{const n=Date.now();if(!R||R.mode!=='ear'||document.hidden){ws=n;wt=-1;return}if(au.currentTime!==wt&&!au.paused){wt=au.currentTime;ws=n;return}
+ const s=n-ws;if(s>25000){stopAll();au.dataset.u='';paint(false);return say(noSound())}if(au.paused&&R.y===R.ay[R.i]&&s>1500){const me=R;au.play().catch(e=>{if(R===me&&R.mode==='ear'&&e.name==='NotAllowedError'){stopAll();paint(false);say('Tap Listen again to start.')}})}else if(s>6000)say('Slow internet. Still getting the Sheikh…')},1000);
 au.addEventListener('timeupdate',()=>{if(!R||R.mode!=='ear'||!R.t)return;const y=R.ay[R.i];if(!y)return;const c=au.currentTime,dt=c-(R.lt??c);R.lt=c;if(dt>0&&dt<1.5){y.heard+=c>=R.t[y.a][0]?dt:0}
- if(R.y===y&&c<R.from-1.5&&!au.muted&&!au.seeking){au.muted=true;return void cue()}
+ if(R.y===y&&c<R.from-1.5){ // the phone is at an earlier ayah: ask it to jump, a few times. If it refuses, let the child listen from there.
+  if(au.seeking||Date.now()-R.jt<300)return;if(R.jn++<8){R.jt=Date.now();au.currentTime=R.from;return}R.from=0;say('The Sheikh starts a little earlier in this surah. Keep listening.')}
  const[a,b]=R.t[y.a];if(c>=b-.12||au.ended){if(y.heard>=(b-a)*.8-.4)step();else{au.currentTime=a;y.heard=0;R.lt=a}}});
 au.addEventListener('ended',()=>{if(R&&R.mode==='ear'&&R.t&&R.ay[R.i]&&R.ay[R.i].heard){const y=R.ay[R.i],[a,b]=R.t[y.a];if(y.heard>=(b-a)*.75-.5)step()}});
 au.addEventListener('error',()=>{if(R&&R.mode==='ear'&&au.dataset.u){au.dataset.u='';stopAll();paint(false);say(noSound())}});
