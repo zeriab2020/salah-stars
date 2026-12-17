@@ -28,6 +28,9 @@ On by itself at all five prayers while the app is open and someone has tapped it
 - Progress is saved on the device and online. It comes back after a child opens their name again on any device, even the place inside a half-read page. Grown-ups > Save a backup makes an extra copy.
 - The downloaded file and the website keep separate progress. Move it with Save a backup, then Add from a backup.
 
+## Music
+`tune.mp3` is an original tune made for this app. It plays on the first pages only, and stops when a child enters their code, at the bell, or after 3 minutes. Each device can switch it off with the Music button.
+
 ## Sources
 - Recitation (9 sheikhs to choose from) and ayah timing: mp3quran.net, streamed live (internet needed to listen).
 - Quran text: Uthmani script from the `quran-json` package (CC-BY-4.0), 6,236 ayahs.
