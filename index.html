@@ -452,7 +452,7 @@ function tunePlay(){if(!tuneOn()||!tunePlace()||!mu.paused&&!muFade)return;clear
 function tuneStop(now){clearTimeout(muT);if(mu.paused)return;if(now===true){clearInterval(muFade);muFade=0;return mu.pause()}if(muFade)return;let v=mu.volume;muFade=setInterval(()=>{v-=.1;if(v<=0){clearInterval(muFade);muFade=0;mu.pause();mu.volume=1}else mu.volume=v},50)}
 // Most browsers wait for the first tap before any sound, so that tap starts it.
 document.addEventListener('click',e=>{if(!e.target.closest('[data-a=tune]'))setTimeout(()=>tunePlace()?tunePlay():tuneStop(),0)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)tuneStop(true)});
+document.addEventListener('visibilitychange',()=>{document.hidden?tuneStop(true):tunePlay()});
 function tuneFlip(){DB.tune=DB.tune===false;save();DB.tune?tunePlay():tuneStop();draw()}
 
 /* ---- the reader: a page only counts when every ayah was really heard or read, and the questions are right ---- */
