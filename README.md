@@ -28,9 +28,6 @@ On by itself at all five prayers while the app is open and someone has tapped it
 - Progress is saved on the device and online. It comes back after a child opens their name again on any device, even the place inside a half-read page. Grown-ups > Save a backup makes an extra copy.
 - The downloaded file and the website keep separate progress. Move it with Save a backup, then Add from a backup.
 
-## Welcome song
-"Ramadana Sudani" by Avadaz, shown in YouTube's own player (video `Nbluh8AtWsY`, id in `SONG`). Nothing is copied from YouTube. Grown-ups can turn it off on each device.
-
 ## Sources
 - Recitation (9 sheikhs to choose from) and ayah timing: mp3quran.net, streamed live (internet needed to listen).
 - Quran text: Uthmani script from the `quran-json` package (CC-BY-4.0), 6,236 ayahs.
