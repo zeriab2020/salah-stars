@@ -29,7 +29,7 @@ On by itself at all five prayers while the app is open and someone has tapped it
 - The downloaded file and the website keep separate progress. Move it with Save a backup, then Add from a backup.
 
 ## Music
-`tune.mp3` is an original tune made for this app. It plays on the first pages only, and stops when a child enters their code, at the bell, or after 3 minutes. Each device can switch it off with the Music button.
+`song.mp3` is "Ramadana Sudani" by Avadaz, used with their permission as confirmed by the app's owner. It plays on the first pages only, and stops when a child enters their code, at the bell, or after 3 minutes. Each device can switch it off with the Music button.
 
 ## Sources
 - Recitation (9 sheikhs to choose from) and ayah timing: mp3quran.net, streamed live (internet needed to listen).
