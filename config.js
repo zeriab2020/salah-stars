@@ -17,6 +17,8 @@ window.KIDS = [
   { name: "Ahmed Moh", ar: "أحمد", side: 'b', code: 'b8f4df50712f643a6fef49830e563302' },
   { name: "Amal M", ar: "آمال", side: 'g', grp: "big", code: '4c6d14d708b423a5a2e6aa6d890a9dd2' },
 ];
+// Grown-up code, scrambled. The real one stays private.
+window.GROWN = '3201b48fa56f47bda3c643510fb95f4b';
 
 // 2) The shared race between homes. These web keys are public by design;
 //    the database is protected by firestore.rules. Empty apiKey = each device on its own.
