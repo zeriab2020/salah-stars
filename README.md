@@ -20,7 +20,9 @@ The app saves to the free Firebase project `salah-stars-640b4` (Google account o
 
 The 4-number codes keep kids out of each other's names. They are not strong security: someone technical with the link could read or change records, so share the link only with the families and keep nothing private in the app.
 
-## Salah bell
+## Adhan and bell
+`adhan.mp3` is the first half minute of an adhan from islamweb.net, which allows non-commercial use when the source is named. Keep the app free and the credit in Grown-ups. A device can use a short bell instead.
+
 On by itself at all five prayers while the app is open and someone has tapped it once. With the app closed, use Grown-ups > Get 60 days of calendar alerts.
 
 ## Progress is never erased by an update
