@@ -4,7 +4,7 @@
 window.KIDS = [
   { name: "Yousef M", ar: "يوسف", side: 'b', code: 'b0e008ccc563f138dc6bb9ee00e6fee1' },
   { name: "Mohamed K", ar: "محمد", side: 'b', code: '8fb861d6efa93b94931c6eb3ebc139d8' },
-  { name: "Salma K", ar: "سلمى", side: 'g', code: 'de51b0e51b15a2dde1b7ccd6f52ae144' },
+  { name: "Salma K", ar: "سلمى", side: 'g', grp: "big", code: 'de51b0e51b15a2dde1b7ccd6f52ae144' },
   { name: "Ahmed M", ar: "أحمد", side: 'b', id: 'b-ahmed-a', code: '21f71e0b0964388705ce1686d19ec7d3' },
   { name: "Rodina M", ar: "رودينا", side: 'g', id: 'g-rodina-ahmed', code: 'c99b9c67e63a5a98411bae1808fc1d22' },
   { name: "Abdulrahman K", ar: "عبدالرحمن", side: 'b', code: 'f752bc30a7be1c16ed30d2e739d26495' },
@@ -15,7 +15,7 @@ window.KIDS = [
   { name: "Hadi O", ar: "هادي", side: 'b', code: '9226b4160ebc99d0ad6acf74daafead5' },
   { name: "Joud O", ar: "جود", side: 'g', code: 'db5cd04e0e5a2c3dacc15a0c054a1514' },
   { name: "Ahmed Moh", ar: "أحمد", side: 'b', code: 'b8f4df50712f643a6fef49830e563302' },
-  { name: "Amal M", ar: "آمال", side: 'g', code: '4c6d14d708b423a5a2e6aa6d890a9dd2' },
+  { name: "Amal M", ar: "آمال", side: 'g', grp: "big", code: '4c6d14d708b423a5a2e6aa6d890a9dd2' },
 ];
 
 // 2) The shared race between homes. These web keys are public by design;
