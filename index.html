@@ -343,7 +343,7 @@ function vGrown(){if(!V.open)return`<div class="wrap"><h1>${DB.pin?'Grown-ups on
   <button class="btn w s" data-a="offd" data-k="${esc(k.id)}">${(DB.off[k.id]||{})[d0]?'Day off: on':'Day off from salah today'}</button></div>`).join('')||'<p>Choose your child’s name first, then come back.</p>'}<p class="small mut" style="margin-top:8px">A day off keeps the salah score fair. Nobody else can see it.</p></section>
  <section style="display:grid;gap:14px"><h2>Salah alerts</h2><p>${DB.alerts?'The bell is on. It rings by itself at all five salah times while the app is open.':'The bell is off on this device.'} To be reminded with the app closed, add the Raleigh salah times to your phone’s calendar.</p><div class="row"><button class="btn b s" data-a="alerts">${DB.alerts?'Test the bell':'Turn on the bell'}</button>${DB.alerts?'<button class="btn w s" data-a="belloff">Turn off the bell</button>':''}<button class="btn w s" data-a="ics">Get 60 days of calendar alerts</button></div></section>
  <section style="display:grid;gap:14px"><h2>Keep the kids’ work safe</h2><p>Every salah and page is saved the moment it is done, and app updates never erase it. ${Cloud.on?'It is also saved online.':'Right now it lives only on this device, so save a backup every week.'}</p><div class="row"><button class="btn b s" data-a="backup">Save a backup</button><label class="btn w s" style="display:inline-grid;place-items:center;cursor:pointer">Add from a backup<input type="file" accept=".json,application/json" data-c="restore" style="position:absolute;width:1px;height:1px;min-height:0;opacity:0"></label></div><p class="small mut">Adding a backup only adds work. It never removes any. Use it to move progress to a new tablet or to the website.</p></section>
- <section class="row sp"><div style="flex:1 1 220px"><h2>Welcome song</h2><p>${DB.song===false?'Off on this device.':'Plays once a day for each child when they open their name.'}</p></div><button class="btn w s" data-a="songset">${DB.song===false?'Turn on':'Turn off'}</button></section>
+ <section class="row sp"><div style="flex:1 1 220px"><h2>Welcome song</h2><p>${DB.song===false?'Off on this device.':'Plays each time the app opens.'}</p></div><button class="btn w s" data-a="songset">${DB.song===false?'Turn on':'Turn off'}</button></section>
  <section style="display:grid;gap:14px"><h2>Ramadan</h2><label>First day of fasting<input type="date" data-c="ram" value="${DB.ram}"></label><p class="small mut">February 8, 2027 is expected. Change it here if your masjid announces another day.</p></section>
  <section style="display:grid;gap:14px"><h2>Add a child</h2><div class="row" style="align-items:end"><label style="flex:2 1 170px">Name<input id="nn" maxlength="24" autocomplete="off" placeholder="First name + one letter"></label><label style="flex:1 1 110px">Side<select id="ns"><option value="g">Girls</option><option value="b">Boys</option></select></label><button class="btn s" data-a="add" style="min-height:50px">Add</button></div></section>
  <section><h2>All homes together</h2><p>${Cloud.on?'Connected. Every home sees the same race.':Cloud.err?'Could not connect: '+esc(Cloud.err):'Off. Progress stays on this device until the shared race is set up (see README).'}</p></section>
@@ -362,7 +362,7 @@ async function codeKey(v){if(!C||C.wait)return;const t=tries[C.id]||(tries[C.id]
  if(Date.now()<t.until)return msg(`Too many tries. Wait ${Math.ceil((t.until-Date.now())/1e3)} seconds.`);
  C.b=v==='⌫'?C.b.slice(0,-1):(C.b+v).slice(0,4);$('#cd').textContent='●'.repeat(C.b.length);if(C.b.length<4)return;
  const me=C;me.wait=true;const ok=DEMO?me.b==='1234':await hash(me.id,me.b)===kid(me.id).code;if(C!==me||!$('#cd'))return;
- if(ok){t.n=0;C=null;layer.innerHTML='';askNotify();A.enter(me.id);return playSong(true)}me.wait=false;me.b='';$('#cd').textContent='';t.n++;if(t.n%5===0){t.until=Date.now()+60000;return msg('Too many tries. Wait 60 seconds, or ask a grown-up.')}msg('That is not the code. Try again.')}
+ if(ok){t.n=0;C=null;layer.innerHTML='';askNotify();return A.enter(me.id)}me.wait=false;me.b='';$('#cd').textContent='';t.n++;if(t.n%5===0){t.until=Date.now()+60000;return msg('Too many tries. Wait 60 seconds, or ask a grown-up.')}msg('That is not the code. Try again.')}
 
 /* ---- bell and alerts ---- */
 let AC;function bell(){try{AC=AC||new(window.AudioContext||webkitAudioContext)();const t0=Date.now(),ring=()=>Date.now()-t0<3000&&[[0,523],[.45,659],[.9,784],[1.5,1046]].forEach(([t,f])=>[1,2.01].forEach((m,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f*m;g.gain.setValueAtTime(0.0001,AC.currentTime+t);g.gain.exponentialRampToValueAtTime(i?.08:.3,AC.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+t+1.6);o.connect(g).connect(AC.destination);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+1.7)}));AC.state==='running'?ring():AC.resume().then(ring).catch(()=>{})}catch(e){}}
@@ -445,15 +445,19 @@ async function restore(file){try{const b=JSON.parse(await file.text());if(b.app!
   save();for(const id in d.st)if(Cloud.on){Cloud.link(id);Cloud.put(id,st(id))}draw();toast(`Backup added: ${total()-before} more salah and pages`)}catch(e){toast('That is not a backup from this app')}}
 const total=()=>Object.keys(DB.st).reduce((n,id)=>n+Object.keys(st(id).read||{}).reduce((a,z)=>a+Object.keys(reads(id,z)).length,0)+Object.values(st(id).days||{}).reduce((a,d)=>a+Object.values(d).filter(r=>r&&r.s!=='no').length,0),0);
 
-/* ---- welcome song: "Ramadana Sudani" by Avadaz, played by YouTube's own player. Closes by itself at the end. ---- */
-const SONG='Nbluh8AtWsY';let songWd=0;
-function playSong(auto){if(auto&&(DEMO||DB.song===false||busy()||navigator.onLine===false))return;
- if(auto){const k=V.id,d=today();if((DB.sung||{})[k]===d)return;(DB.sung||(DB.sung={}))[k]=d;save()}
+/* ---- welcome song: "Ramadana Sudani" by Avadaz, in YouTube's own player. Starts when the app opens, closes itself at the end. ---- */
+const SONG='Nbluh8AtWsY';let songWd=0,songAt=0,songMuted=false;
+const songCmd=(func,args=[])=>{const f=$('#sf');if(f)f.contentWindow.postMessage(JSON.stringify({event:'command',func,args,id:'sf'}),'*')};
+function playSong(auto){if(auto&&(DEMO||window.NOSONG||DB.song===false||busy()||navigator.onLine===false))return;
  if(location.protocol==='file:')return auto?0:toast('The song plays on the website');
- layer.innerHTML=`<div class="ov" id="song" role="dialog" aria-label="Welcome song"><div class="card"><div class="band"></div><div class="p"><h1 style="text-align:center">Ramadana Sudani <span class="ar" style="display:block">رمضانا سوداني</span></h1><iframe id="sf" title="Ramadana Sudani, by Avadaz" src="https://www.youtube-nocookie.com/embed/${SONG}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe><p class="small mut" style="text-align:center">If it does not start, tap the play button. Video by Avadaz on YouTube.</p><button class="btn" data-a="songoff">${V.id?'Go to my day':'Close'}</button></div></div></div>`;
- $('#sf').addEventListener('load',()=>{let n=0;clearInterval(songWd);songWd=setInterval(()=>{const f=$('#sf');if(!f||++n>20)return clearInterval(songWd);f.contentWindow.postMessage(JSON.stringify({event:'listening',id:'sf'}),'*')},500)});$('[data-a=songoff]').focus({preventScroll:true})}
+ songAt=0;songMuted=false;window.__song=undefined;
+ layer.innerHTML=`<div class="ov" id="song" role="dialog" aria-label="Welcome song"><div class="card"><div class="band"></div><div class="p"><h1 style="text-align:center">Ramadana Sudani <span class="ar" style="display:block">رمضانا سوداني</span></h1><iframe id="sf" title="Ramadana Sudani, by Avadaz" src="https://www.youtube-nocookie.com/embed/${SONG}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="btn y" id="ss" data-a="sound" hidden>Tap for sound</button><button class="btn" data-a="songoff">${V.id?'Close':'Choose my name'}</button><p class="small mut" style="text-align:center">Video by Avadaz on YouTube</p></div></div></div>`;
+ clearInterval(songWd);songWd=setInterval(()=>{const f=$('#sf');if(!f)return clearInterval(songWd);if(!songAt)f.contentWindow.postMessage(JSON.stringify({event:'listening',id:'sf'}),'*');
+  // the browser refused to start with sound: start silently and offer the sound button
+  if(songAt&&!songMuted&&Date.now()-songAt>2500&&![1,3].includes(window.__song)){songMuted=true;songCmd('mute');songCmd('playVideo');$('#ss').hidden=false}},400)}
+function soundOn(){songCmd('unMute');songCmd('setVolume',[100]);songCmd('seekTo',[0,true]);songCmd('playVideo');$('#ss').hidden=true}
 function endSong(){clearInterval(songWd);if($('#song'))close()}
-addEventListener('message',e=>{if(!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)||!$('#song'))return;try{const d=JSON.parse(e.data),s=d.event==='onStateChange'?d.info:d.info&&d.info.playerState;window.__song=s??window.__song;if(s===0)endSong()}catch(x){}});
+addEventListener('message',e=>{if(!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)||!$('#song'))return;try{const d=JSON.parse(e.data);songAt=songAt||Date.now();const s=d.event==='onStateChange'?d.info:d.info&&d.info.playerState;window.__song=s??window.__song;if(d.info&&d.info.muted!==undefined)window.__muted=d.info.muted;if(s===0)endSong()}catch(x){}});
 
 /* ---- the reader: a page only counts when every ayah was really heard or read, and the questions are right ---- */
 let R=null;const au=new Audio();au.preload='auto';
@@ -589,7 +593,7 @@ const A={
  goal:v=>{V.goal=v;draw()},
  read:(v,b)=>{V.juz=+(b.dataset.j||V.juz);V.tab='quran';draw();openReader(V.juz,+v)},
  pth:v=>{V.path=v;draw()},pz:v=>{V.z=v;draw()},wk:v=>{V.wk=+v;draw()},oldjuz:()=>toast('This path is finished and saved'),backup,
- song:()=>playSong(),songoff:endSong,songset:()=>{DB.song=DB.song===false;save();draw()},win:winner,quit,close,door,sheikhs,hear:hearS,unpick,rec:v=>{put(V.id,['rec'],+v);unpick()},start:()=>startPray(),sheikh,mic,finish,pin,
+ song:()=>playSong(),sound:soundOn,songoff:endSong,songset:()=>{DB.song=DB.song===false;save();draw()},win:winner,quit,close,door,sheikhs,hear:hearS,unpick,rec:v=>{put(V.id,['rec'],+v);unpick()},start:()=>startPray(),sheikh,mic,finish,pin,
  stoppray:()=>{clearInterval(timer);timer=null;DB.pt=null;save();close()},
  prayed:()=>{clearInterval(timer);timer=null;P.min=Math.max(P.i[3],Math.round((Date.now()-P.t0)/6e4));askSurah('timer')},
  did:()=>askSurah('said'),
@@ -614,6 +618,6 @@ document.addEventListener('change',e=>{const b=e.target.closest('[data-c]');if(!
 let FAST=1;
 
 if(DEMO)demoFill();
-movePlaces();draw();tick();setInterval(tick,15000);Cloud.start();addEventListener('pagehide',()=>{stopAll();sendPlace()});document.addEventListener('visibilitychange',()=>document.hidden&&sendPlace());
+movePlaces();draw();tick();playSong(true);setInterval(tick,15000);Cloud.start();addEventListener('pagehide',()=>{stopAll();sendPlace()});document.addEventListener('visibilitychange',()=>document.hidden&&sendPlace());
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
