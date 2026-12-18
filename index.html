@@ -344,6 +344,18 @@ function tasbih(i){const id=V.id,d=salahDay(NOW());if(i!==undefined)TI=Math.max(
  <div class="fd">${DH.map((_,q)=>`<i class="${q===TI?'cur':''} ${tdone(id,d,q)?'ok':''}"></i>`).join('')}</div>
  <div class="row"><button class="btn w s" data-a="tsbg" data-v="-1" ${TI?'':'disabled'}>Back</button><button class="btn w s" data-a="tsbg" data-v="1" ${TI<4?'':'disabled'}>Next card</button><button class="btn s" data-a="close">Close</button></div>`)}
 const xAt=(d,key)=>key==='am'?times(d).fajr:key==='pm'?times(d).asr:windowOf(d,key.slice(2))[0];
+/* Surah Al-Kahf, every Friday, for the older girls: 110 ayahs in 11 pages of 10. */
+const KN=11,kp=n=>{const o=[];for(let a=n*10+1;a<=Math.min(110,n*10+10);a++)o.push([18,a]);return o};
+const isFri=d=>new Date(d+'T12:00Z').getUTCDay()===5;
+const kDone=(id,d)=>Array.from({length:KN},(_,n)=>xon(id,d,'kahf-'+n));
+const kCount=(id,d)=>kDone(id,d).filter(Boolean).length;
+function kahfMissed(id){const f=firstMs(id);if(!isFinite(f))return 0;const t=salahDay(NOW());let m=0;for(let d=salahDay(new Date(f));d<t;d=addDays(d,1))if(isFri(d)&&!(DB.off[id]||{})[d]&&kCount(id,d)<KN)m++;return m}
+function kahfCard(k,d){const fri=isFri(d),n=kCount(k.id,d),all=n===KN,nx=kDone(k.id,d).indexOf(false),miss=kahfMissed(k.id);
+ const nf=fri?d:(()=>{let x=d;while(!isFri(x))x=addDays(x,1);return x})();
+ return`<section class="today-q xtra"><div class="row sp"><h2>Surah Al-Kahf</h2><span class="ar" style="font-size:22px;font-weight:800">سورة الكهف</span></div>
+ ${fri?`<p>${all?'You read all of Al-Kahf today. Jumu’ah Mubarak!':`Read Al-Kahf today, ${n} of ${KN} pages done.`}</p><div class="dots" style="justify-content:flex-start">${kDone(k.id,d).map(x=>`<i style="width:14px;height:14px;border-radius:50%;display:inline-block;margin:0 3px;background:${x?'#1c8a4c':'#cfd8dc'}"></i>`).join('')}</div><button class="btn" data-a="kahf" data-v="${all?0:nx}">${all?'Read a page again':n?'Keep reading Al-Kahf':'Start Al-Kahf'}</button>`
+ :`<p>Al-Kahf is read every Friday. Next: ${new Date(nf+'T12:00Z').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'UTC'})}.</p>`}
+ <p class="small">Each page is 1 star.${fri&&miss?' Missed Fridays: '+miss+'.':''}</p></section>`}
 function extras(k,d){const xb=(key,en,ar)=>`<button class="xt ${xon(k.id,d,key)?'on':''}" data-a="xtra" data-v="${key}" aria-pressed="${xon(k.id,d,key)}"><b>${xon(k.id,d,key)?'✓ ':''}${en}</b><span class="ar">${ar}</span></button>`;
  return`<section class="today-q xtra"><div class="row sp"><h2>Older girls’ extras</h2><span class="ar" style="font-size:22px;font-weight:800">للبنات الكبار</span></div>
  <div class="xg">${xb('am','Morning adhkar','أذكار الصباح')}${xb('pm','Evening adhkar','أذكار المساء')}<button class="xt ${DH.every((_,q)=>tdone(k.id,d,q))?'on':''}" data-a="tsb" style="grid-column:1/-1"><b>${DH.every((_,q)=>tdone(k.id,d,q))?'✓ ':''}Tasbih · ${DH.filter((_,q)=>tdone(k.id,d,q)).length} of 5 done</b><span class="ar">تسبيحات ١٠ مرات</span></button></div>
@@ -355,7 +367,7 @@ function vToday(k){const n=NOW(),d=salahDay(n),nx=nextPrayer(n),cur=PR.find(p=>d
  <div class="wall"><div class="doors">${PR.map(p=>{const s=doorState(k.id,d,p[0]);const w={later:clock(windowOf(d,p[0])[0]),now:'Pray now',missed:'Make it up',wait:'Ask parent',done:'Prayed',gold:'Prayed'}[s];const dr=`<button class="door ${s}" data-a="door" data-v="${p[0]}"><i>${DOORART[s]||''}</i><b>${p[0]==='dhuhr'&&fri&&s!=='missed'?'Jumu’ah':p[1]}</b><small>${w}</small></button>`;return k.grp==='big'?`<div class="dw">${dr}${snBtn(k.id,d,p[0])}</div>`:dr}).join('')}</div>${strip(k,d)}</div>
  <div class="wrap">
  <section class="today-q"><div class="row sp"><h2>${rd>=1&&rd<=30?`Ramadan day ${rd}`:'Warm-up reading'}</h2><b>Juz ${j}</b></div><p>${done===tot?'You read every page. Ask a parent to hear you.':`${done} of ${tot} pages read`}</p><div class="bar"><i style="width:${done/tot*100}%"></i></div><button class="btn" data-a="juz" data-v="${j}">${done===tot?'See my pages':done?'Keep reading':'Start reading'}</button>${rd<1?`<p class="small">${1-rd} days until Ramadan, if the moon agrees. The real race starts then.</p>`:''}</section>
- ${k.grp==='big'?extras(k,d):''}
+ ${k.grp==='big'?kahfCard(k,d)+extras(k,d):''}
  <button class="btn w s" data-a="out" style="justify-self:start">Not ${esc(k.name)}? Switch</button></div>`}
 function curJuz(k){const js=goalJ(k.goal),rd=ramDay();if(js.length===1)return 30;const open=js.find(j=>!juzFull(k.id,j));return open||Math.min(30,Math.max(1,rd))}
 function vQuran(k){const r=reads(k.id);if(V.juz){const j=V.juz,f=juzFull(k.id,j),ok=juzOk(k.id)[j];let nextN=portions(j).findIndex((_,n)=>!r[j+'-'+n]);const[a]=portion(j,0);
@@ -392,7 +404,7 @@ function report(){const order={g:0,b:1},R=kids().map(k=>({k,s:skips(k.id),has:Ob
  ${R.map(({k,s,has,row})=>{const stat=!has&&row?{c:'g',t:'Details loading'}:s.none?{c:'n',t:'Not started'}:!s.wsk?{c:'ok',t:'None skipped'}:{c:s.wsk>3?'bad':'mid',t:s.wsk+' skipped this week'};
   const top=Object.entries(s.by).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`${nm[p]} ${n}`).join(', ');const w=has?work(k.id):{pg:row?row.pages:0},pb=has?(Object.keys(st(k.id).read||{}).length?pub(k):{juz:0,stars:stars(k.id)}):row||{};
   return`<div class="li rep">${ride(k)}<div style="flex:1"><div class="row sp"><b>${esc(k.name)}</b><span class="tag ${stat.c}">${stat.t}</span></div>
-  <span class="small">${k.grp?'Older girls':SIDE[k.side][0]}. ${has?`Salah prayed ${s.ok}, skipped ${s.sk}${s.wait?`, ${s.wait} waiting for a grown-up`:''}. This week ${s.wok} prayed, ${s.wsk} skipped.`:row?`Salah this week ${row.sal||0}%.`:'No salah saved yet.'}</span>
+  <span class="small">${k.grp?'Older girls':SIDE[k.side][0]}. ${has?`${k.grp?'Al-Kahf today '+kCount(k.id,salahDay(NOW()))+' of '+KN+(isFri(salahDay(NOW()))?'':' (Fridays only)')+', Fridays missed '+kahfMissed(k.id)+'. ':''}Salah prayed ${s.ok}, skipped ${s.sk}${s.wait?`, ${s.wait} waiting for a grown-up`:''}. This week ${s.wok} prayed, ${s.wsk} skipped.`:row?`Salah this week ${row.sal||0}%.`:'No salah saved yet.'}</span>
   ${top?`<br><span class="small">Skipped most: ${top}.</span>`:''}<br><span class="small mut">Quran ${w.pg||0} pages, ${pb.juz||0} juz. ${pb.stars||0} stars. Last active ${when(has?lastAt(k.id):row&&row.last)}.</span></div></div>`}).join('')||'<p>No kids yet.</p>'}</section>`}
 function vGrown(){if(!V.open)return`<div class="wrap"><h1>Grown-ups only</h1><p class="mut">Enter the grown-up code.${DEMO?' Example: the code is 1234.':''}</p><div class="dots" id="dots" aria-live="polite"></div><div class="pin">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(x=>x===''?'<span></span>':`<button data-a="pin" data-v="${x}" ${x==='⌫'?'aria-label="Delete"':''}>${x}</button>`).join('')}</div></div>`;
  const mine=DB.mine.map(kid).filter(Boolean);const ask=[];for(const k of mine){const s=st(k.id);for(const d of Object.keys(s.days||{}).sort())for(const p of PR){const r=s.days[d][p[0]];if(r&&!r.ok&&r.s!=='no')ask.push({k,d,p,r})}for(const j of goalJ(k.goal))if(juzFull(k.id,j)&&!juzOk(k.id)[j])ask.push({k,j})}
@@ -546,8 +558,8 @@ const noSound=()=>blocked?'This preview window blocks sound. Download the app an
 const T={};async function timing(s){const id=rec()[0],k=id+'-'+s;if(T[k])return T[k];const c='t'+k;try{const l=localStorage.getItem(c);if(l)return T[k]=JSON.parse(l)}catch(e){}
  const r=await fetch(`https://mp3quran.net/api/v3/ayat_timing?surah=${s}&read=${id}`);if(!r.ok)throw Error('timing');const o=[];for(const x of await r.json())if(x.ayah>0)o[x.ayah]=[x.start_time/1e3,x.end_time/1e3];
  if(o.length!==S(s).v.length+1)throw Error('timing');for(let a=1;a<o.length-1;a++)if(o[a+1][0]>o[a][0])o[a][1]=Math.min(o[a][1],o[a+1][0]);try{localStorage.setItem(c,JSON.stringify(o))}catch(e){}return T[k]=o}
-function openReader(j,n){tuneStop(true);const ay=portion(j,n).map(([s,a])=>{const w=toks(ayText([s,a])),idx=w.map((x,i)=>x.ok?i:-1).filter(i=>i>=0);if(OPEN.has(s+':'+a))idx.shift();return{s,a,w,idx,hit:new Set(),done:null,heard:0,voice:0}});
- R={j,n,ay,i:0,mode:null,lit:st(V.id).lit!=='n'};new Set(ay.map(y=>y.s)).forEach(s=>timing(s).catch(()=>{}));
+function openReader(j,n){tuneStop(true);const ay=(typeof j==='string'?kp(n):portion(j,n)).map(([s,a])=>{const w=toks(ayText([s,a])),idx=w.map((x,i)=>x.ok?i:-1).filter(i=>i>=0);if(OPEN.has(s+':'+a))idx.shift();return{s,a,w,idx,hit:new Set(),done:null,heard:0,voice:0}});
+ R={k:typeof j==='string',j,n,ay,i:0,mode:null,lit:st(V.id).lit!=='n'};new Set(ay.map(y=>y.s)).forEach(s=>timing(s).catch(()=>{}));
  layer.innerHTML=`<div class="full" role="dialog" aria-label="Quran reader"><div class="rtop"><button class="x" data-a="quit" aria-label="Close">✕</button><div class="bar"><i id="rb"></i></div><b id="rc"></b><button class="btn w s" id="rs" data-a="sheikhs"></button></div><div class="mushaf" lang="ar" id="mu">${ay.map((y,i)=>(i===0||y.a===1?`<div class="sh">سورة ${S(y.s).n}</div>${y.a===1&&y.s!==1&&y.s!==9?'<div class="bs">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>':''}`:'')+`<span class="ay" id="a${i}">${y.w.map((w,q)=>`<span class="w" id="w${i}_${q}">${w.x}</span>`).join(' ')}</span> <span class="n">﴿${arn(y.a)}﴾</span> `).join('')}</div><div class="ctl"><div class="in"><div class="msg" id="rm" aria-live="polite"></div><div id="mm" hidden><i></i></div><div class="two" id="rbt"></div></div></div></div>`;
  const df=draftOf(V.id,j+'-'+n);if(df&&df.length===ay.length){ay.forEach((y,i)=>{y.done={e:'ear',m:'mic',v:'voice'}[df[i]]||null});R.i=ay.findIndex(y=>!y.done);if(R.i<0)R.i=ay.length}
  DB.open={id:V.id,j,n,at:Date.now()};save();
@@ -637,18 +649,22 @@ function hear(h,from,t0){let flat=[];for(let i=from[0];i<R.ay.length;i++)R.ay[i]
 function mic(){adhanStop();if(R.mode==='mic'){stopAll();paint(false);return say('Paused.')}stopAll();if(inClaude){R.mode=null;return Mic.no()}R.mode='mic';awake(true);R.ay[R.i].t=Date.now();Mic.since=Mic.last=Mic.quick=0;Mic.going=false;paint();cursor();Mic.start()}
 
 /* Turning the page: save it, then open the next page, surah or juz by itself and carry on the same way. No questions in between. */
-function savePage(){const a=R.ay.map(y=>y.done),m=a.filter(x=>x==='ear').length>a.length/2?'ear':a.includes('voice')?'voice':'mic',key=R.j+'-'+R.n,old=reads(V.id)[key];setPlace(V.id,key,'',null,true);
+function savePage(){if(R.k)return kSave();const a=R.ay.map(y=>y.done),m=a.filter(x=>x==='ear').length>a.length/2?'ear':a.includes('voice')?'voice':'mic',key=R.j+'-'+R.n,old=reads(V.id)[key];setPlace(V.id,key,'',null,true);
  if(!old)put(V.id,['read',season(),key],{m,at:+NOW(),x:0});else if(old.m==='ear'&&m!=='ear')put(V.id,['read',season(),key],{m,at:old.at,x:0});save();return!!old}
 // After a new page: the next unread one. After a page read before: simply the one that follows.
 function pageAfter(j,n,again){const r=reads(V.id),g=goalJ(kid(V.id).goal),js=g.includes(j)?g:[j],all=js.flatMap(q=>portions(q).map((_,x)=>[q,x])),i=all.findIndex(p=>p[0]===j&&p[1]===n);
  if(again)return all[i+1]||null;const open=p=>!r[p[0]+'-'+p[1]];return all.slice(i+1).find(open)||all.slice(0,i).find(open)||null}
-function turnPage(mode){const{j,n}=R,was=juzFull(V.id,j),again=savePage(),full=juzFull(V.id,j)&&!was,nx=pageAfter(j,n,again);
+function kSave(){const a=R.ay.map(y=>y.done),m=a.filter(x=>x==='ear').length>a.length/2?'ear':a.includes('voice')?'voice':'mic',key='kahf-'+R.n,d=R.j.slice(1),old=xon(V.id,d,key);setPlace(V.id,R.j+'-'+R.n,'',null,true);if(!old)put(V.id,['extra',d,key],{m,at:+NOW(),x:0});save();return old}
+function kTurn(mode){const d=R.j.slice(1),n=R.n;kSave();const dn=kDone(V.id,d),nx=[...dn.keys()].slice(n+1).find(i=>!dn[i])??[...dn.keys()].slice(0,n).find(i=>!dn[i]);
+ if(mode==='mic')stopAll();if(nx===undefined){stopAll();R=null;DB.open=null;save();bell();setTimeout(confetti,60);draw();return modal(`<div style="width:150px;margin:auto">${ride(kid(V.id))}</div><h1>Al-Kahf is done. Mashallah!</h1><p>Jumu’ah Mubarak. See you next Friday.</p><button class="btn" data-a="close">Alhamdulillah</button>`)}
+ openReader('k'+d,nx);R.k=1;flash(`Page ${n+1} saved. ${kCount(V.id,d)} of ${KN} done.`);const me=R;if(mode==='ear'){R.mode='ear';R.warned=false;paint();cue()}else if(mode==='mic'){say('Next page. Keep reading.');setTimeout(()=>{if(R===me&&!R.mode&&!document.hidden)mic()},350)}}
+function turnPage(mode){if(R.k)return kTurn(mode);const{j,n}=R,was=juzFull(V.id,j),again=savePage(),full=juzFull(V.id,j)&&!was,nx=pageAfter(j,n,again);
  if(mode==='mic')stopAll();
  if(!nx){stopAll();R=null;DB.open=null;save();bell();setTimeout(confetti,60);return modal(`<div style="width:150px;margin:auto">${ride(kid(V.id))}</div><h1>${juzFull(V.id,j)?'You reached the end. Mashallah!':'Page saved'}</h1><p>Recite a page to a grown-up so they can sign your juz.</p><button class="btn" data-a="close">Alhamdulillah</button>`)}
  V.juz=nx[0];openReader(...nx);flash(full?`Juz ${j} is read. Mashallah! Now juz ${nx[0]}.`:nx[0]!==j?`Now juz ${nx[0]}`:`Page ${n+1} saved. Your ${noun(kid(V.id))} moved!`);if(full)confetti();
  const me=R;if(mode==='ear'){R.mode='ear';R.warned=false;paint();cue()}else if(mode==='mic'){say('Next page. Keep reading.');setTimeout(()=>{if(R===me&&!R.mode&&!document.hidden)mic()},350)}}
 // If the phone closed the app in the middle of reading, open the same page again after the code.
-function reopen(id){const o=DB.open;if(!o||o.id!==id||busy())return;if(Date.now()-o.at>12*36e5||!portions(o.j)?.[o.n]){DB.open=null;return save()}V.tab='quran';V.juz=o.j;draw();openReader(o.j,o.n)}
+function reopen(id){const o=DB.open;if(!o||o.id!==id||busy())return;if(typeof o.j==='string'&&o.j==='k'+salahDay(NOW())&&Date.now()-o.at<12*36e5){V.tab='today';draw();openReader(o.j,o.n);R.k=1;return}if(Date.now()-o.at>12*36e5||!portions(o.j)?.[o.n]){DB.open=null;return save()}V.tab='quran';V.juz=o.j;draw();openReader(o.j,o.n)}
 function finish(){turnPage(null)}
 let ft;function flash(t){$('#pg')?.remove();const e=document.createElement('div');e.id='pg';e.setAttribute('role','status');e.textContent=t;$('.full')?.append(e);clearTimeout(ft);ft=setTimeout(()=>e.remove(),3500)}
 function confetti(){const o=$('.ov')||$('.full');if(o)o.insertAdjacentHTML('beforeend','<div class="conf" aria-hidden="true">'+Array.from({length:36},(_,i)=>`<i style="left:${Math.random()*100}%;background:${COL[i%8]};animation-delay:${Math.random()*.9}s"></i>`).join('')+'</div>')}
@@ -686,6 +702,7 @@ const A={
   if(c>=10){put(id,['extra',d,'t-'+at],{x:0,at:+NOW()});delete TC[k];draw();$('#fc').classList.add('done');$('#fn').textContent='✓ 10 / 10';$('#fs').textContent='Mashallah! 1 star';setTimeout(()=>{if($('#fc')&&TI===at)tasbih(at<4?at+1:at)},800)}},
  rpt:()=>loadAll(),
  xtra:(v,b)=>{const id=V.id,d=b?.dataset.d||salahDay(NOW()),on=xon(id,d,v);if(!on&&NOW()<xAt(d,v))return toast('This opens at '+clock(xAt(d,v)));put(id,['extra',d,v],{x:on?1:0,at:+NOW()});draw();const nm=v==='am'?'Morning adhkar':v==='pm'?'Evening adhkar':'Sunnah';toast(on?nm+' taken off':'✓ '+nm+' done! +1 star');if(v[0]==='s'&&$('.ov',layer))door(v.slice(2),{dataset:{d}})},
+ kahf:v=>{const d=salahDay(NOW());if(!isFri(d))return toast('Al-Kahf opens on Friday');openReader('k'+d,+v||0);R.k=1},
  offd:(v,b)=>{const o=DB.off[b.dataset.k]||(DB.off[b.dataset.k]={}),d=salahDay(NOW());o[d]?delete o[d]:o[d]=1;save();Cloud.board(b.dataset.k);draw()},
  add:async()=>{const n=$('#nn').value.trim(),s=$('#ns').value,c=String(crypto.getRandomValues(new Uint32Array(1))[0]%9000+1000);if(!n)return toast('Type a name first');if(kid(slug(n,s)))return toast('That name is already there');const code=await hash(slug(n,s),c);if(kid(slug(n,s)))return;DB.added.push({name:n,side:s,code});save();Cloud.board(slug(n,s),true);modal(`<h1>${esc(n)} is added</h1><p>Secret code, shown only once. Write it down:</p><p style="font-size:56px;font-weight:800;letter-spacing:10px;text-align:center;line-height:1.2">${c}</p><button class="btn" data-a="close">I wrote it down</button>`)},
  alerts:async()=>{const was=DB.alerts;DB.alerts=true;save();if(was){if(adOn)return adhanStop();adhanPlay();if(DB.adhan!==false)pillOn()}let p='denied';try{p=await Notification.requestPermission()}catch(e){}if(!busy())draw();if(!was)toast(p==='granted'?'Salah alerts are on':'Alerts are on while the app is open')},
