@@ -318,6 +318,7 @@ const left=(ms)=>{const m=Math.max(0,Math.ceil(ms/6e4));return m>=60?Math.floor(
 
 function draw(){const k=V.id&&kid(V.id);document.body.className=(k?k.side:V.side)||'';let h=DEMO?'<div class="demo">Example with made-up kids and progress</div>':'';
  if(!k&&V.tab!=='grown')h+=V.side?vNames():vSide();
+ else if(kLock(k)){h+=vKahfGate(k);app.innerHTML=h;return}
  else h+=({today:vToday,path:vPath,quran:vQuran,race:vRace,grown:vGrown})[V.tab](k);
  if(k||V.tab==='grown')h+=`<nav>${[['today','Today'],['path','My path'],['quran','Quran'],['race','Race'],['grown','Grown-ups']].map(([a,b])=>`<button data-a="tab" data-v="${a}" class="${V.tab===a?'on':''}" ${V.tab===a?'aria-current="page"':''}>${ic(a)}${b}</button>`).join('')}</nav>`;
  app.innerHTML=h}
@@ -350,6 +351,13 @@ const isFri=d=>new Date(d+'T12:00Z').getUTCDay()===5;
 const kDone=(id,d)=>Array.from({length:KN},(_,n)=>xon(id,d,'kahf-'+n));
 const kCount=(id,d)=>kDone(id,d).filter(Boolean).length;
 function kahfMissed(id){const f=firstMs(id);if(!isFinite(f))return 0;const t=salahDay(NOW());let m=0;for(let d=salahDay(new Date(f));d<t;d=addDays(d,1))if(isFri(d)&&!(DB.off[id]||{})[d]&&kCount(id,d)<KN)m++;return m}
+const kLock=k=>!!(k&&k.grp==='big'&&!DEMO&&V.tab!=='grown'&&isFri(salahDay(NOW()))&&kCount(k.id,salahDay(NOW()))<KN);
+function vKahfGate(k){const d=salahDay(NOW()),n=kCount(k.id,d),nx=kDone(k.id,d).indexOf(false);
+ return`<div class="sky ${phase()}"><div class="orb"></div><div class="hero">${ride(k)}</div><div class="in"><div class="next"><h1>Jumu’ah Mubarak, ${esc(k.name.split(' ')[0])}!</h1><p>Read Surah Al-Kahf first. Then your salah and Quran open.</p></div></div></div>
+ <div class="wrap"><section class="today-q xtra"><div class="row sp"><h2>Surah Al-Kahf</h2><span class="ar" style="font-size:22px;font-weight:800">سورة الكهف</span></div>
+ <p>${n} of ${KN} pages done.</p><div class="dots" style="justify-content:flex-start">${kDone(k.id,d).map(x=>`<i style="width:14px;height:14px;border-radius:50%;display:inline-block;margin:0 3px;background:${x?'#1c8a4c':'#cfd8dc'}"></i>`).join('')}</div>
+ <button class="btn" data-a="kahf" data-v="${nx}">${n?'Keep reading Al-Kahf':'Start Al-Kahf'}</button><p class="small">Each page is 1 star. Every Friday, Al-Kahf comes first.</p></section>
+ <button class="btn w s" data-a="out" style="justify-self:start">Not ${esc(k.name)}? Switch</button></div>`}
 function kahfCard(k,d){const fri=isFri(d),n=kCount(k.id,d),all=n===KN,nx=kDone(k.id,d).indexOf(false),miss=kahfMissed(k.id);
  const nf=fri?d:(()=>{let x=d;while(!isFri(x))x=addDays(x,1);return x})();
  return`<section class="today-q xtra"><div class="row sp"><h2>Surah Al-Kahf</h2><span class="ar" style="font-size:22px;font-weight:800">سورة الكهف</span></div>
