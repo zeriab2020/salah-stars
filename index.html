@@ -345,6 +345,10 @@ function tasbih(i){const id=V.id,d=salahDay(NOW());if(i!==undefined)TI=Math.max(
  <div class="fd">${DH.map((_,q)=>`<i class="${q===TI?'cur':''} ${tdone(id,d,q)?'ok':''}"></i>`).join('')}</div>
  <div class="row"><button class="btn w s" data-a="tsbg" data-v="-1" ${TI?'':'disabled'}>Back</button><button class="btn w s" data-a="tsbg" data-v="1" ${TI<4?'':'disabled'}>Next card</button><button class="btn s" data-a="close">Close</button></div>`)}
 const xAt=(d,key)=>key==='am'?times(d).fajr:key==='pm'?times(d).asr:windowOf(d,key.slice(2))[0];
+/* Choose a surah: jump to the Quran page where it starts. A page counts once; reading it again does not count. */
+let SPC=null;function surahPages(sid){if(!SPC){SPC=[];let g=1;for(const s of Q.s){SPC.push([g,g+s.v.length-1]);g+=s.v.length}}
+ const[x,y]=SPC[sid-1],o=[];Q.j.forEach((ps,j)=>ps.forEach(([a,b],n)=>{if(b>=x&&a<=y)o.push([j+1,n])}));return o}
+function surahList(){const r=reads(V.id);return`<div class="row sp"><h1>Choose a surah</h1><span class="ar" style="font-size:22px;font-weight:800">${kid(V.id).side==='b'?'اختر سورة':'اختاري سورة'}</span></div><input id="sq" type="search" placeholder="Type a name or number" autocomplete="off" style="width:100%;margin:8px 0;padding:12px;border-radius:12px;border:2px solid #cfd8dc;font:inherit"><p class="small mut">Each page counts once. If you read it again, it does not count again.</p><div id="sl" style="max-height:48vh;overflow:auto;display:grid;gap:8px">${Q.s.map((s,i)=>{const ps=surahPages(i+1),d=ps.filter(([j,n])=>r[j+'-'+n]).length;return`<button class="btn w s" data-a="pks" data-v="${i+1}" data-q="${(i+1)+' '+s.t.toLowerCase()+' '+s.n}" style="display:flex;justify-content:space-between;gap:8px;text-align:left"><span>${i+1}. ${s.t} <span class="ar">${s.n}</span></span><b>${d===ps.length?'✓ read':d?d+'/'+ps.length+' pages':ps.length+(ps.length>1?' pages':' page')}</b></button>`}).join('')}</div><button class="btn" data-a="close" style="margin-top:10px">Close</button>`}
 /* Surah Al-Kahf, every Friday, for the older girls: 110 ayahs in 11 pages of 10. */
 const KN=11,kp=n=>{const o=[];for(let a=n*10+1;a<=Math.min(110,n*10+10);a++)o.push([18,a]);return o};
 const isFri=d=>new Date(d+'T12:00Z').getUTCDay()===5;
@@ -382,7 +386,7 @@ function vQuran(k){const r=reads(k.id);if(V.juz){const j=V.juz,f=juzFull(k.id,j)
   return`<div class="wrap"><div class="row sp"><button class="btn w s" data-a="juz" data-v="">All juz</button><span class="ar" style="font-size:24px;font-weight:800">الجزء ${arn(j)}</span></div><div><h1>Juz ${j}</h1><p class="mut">Starts at ${S(a[0]).t} ${a[1]}. <b style="color:var(--palm)">Green</b> you read aloud, 2 stars. <b style="color:#0a6a91">Blue</b> you followed the Sheikh, 1 star.</p></div>
   ${f?`<div class="today-q"><h2>${ok?'Juz finished. Mashallah!':'All pages read'}</h2><p>${ok?'A grown-up heard you and signed it.':'Now recite any page to a grown-up. They sign it in Grown-ups.'}</p></div>`:`<button class="btn" data-a="read" data-v="${nextN}">Read page ${nextN+1}</button>`}
   ${road(k,portions(j).map((_,n)=>{const x=r[j+'-'+n],df=draftOf(k.id,j+'-'+n);return{t:n+1,c:x?(x.m==='ear'?'ear':'mic'):df?'part':'',l:!x&&df?'Started':'',a:'read',v:n,n:`Page ${n+1}${x?', read':df?', started':''}`}}),nextN<0?portions(j).length-1:nextN-1,{next:nextN})}</div>`}
- const c=curJuz(k);return`<div class="wrap"><div><h1>My Quran</h1><p class="mut">With Sheikh ${rec()[2]}</p><button class="btn b s" data-a="sheikhs" style="margin-top:10px">Choose your sheikh</button></div>${juzRoad(k,season(),c)}</div>`}
+ const c=curJuz(k);return`<div class="wrap"><div><h1>My Quran</h1><p class="mut">With Sheikh ${rec()[2]}</p><button class="btn b s" data-a="sheikhs" style="margin-top:10px">Choose your sheikh</button> <button class="btn b s" data-a="surahs" style="margin-top:10px">Choose a surah</button></div>${juzRoad(k,season(),c)}</div>`}
 function vRace(k){const g=V.goal||k.goal,b=board(k.side,g,k.grp),tot=goalPages(g),rd=ramDay(),exp=rd>=1?Math.min(1,rd/30):0,act=b.filter(x=>x.pages),tj=g==='30'?Math.min(30,Math.max(1,rd)):30;
  const firsts=b.filter(x=>x.jt&&x.jt[tj]).sort((x,y)=>x.jt[tj]-y.jt[tj]);const ord=['1st','2nd','3rd'];
  const status=(x,i)=>x.fin?`Finished ${ord[i]||i+1+'th'}!`:!x.pages?'Ready to go':rd<1?`${x.pages} pages`:x.pages/tot>=exp-1/30?'On track':`${Math.max(1,Math.ceil(exp*tot-x.pages))} pages behind`;
@@ -693,6 +697,7 @@ const A={
  goal:v=>{V.goal=v;draw()},
  read:(v,b)=>{V.juz=+(b.dataset.j||V.juz);V.tab='quran';draw();openReader(V.juz,+v)},
  pth:v=>{V.path=v;draw()},pz:v=>{V.z=v;draw()},wk:v=>{V.wk=+v;draw()},oldjuz:()=>toast('This path is finished and saved'),backup,
+ surahs:()=>modal(surahList()),pks:v=>{const ps=surahPages(+v),rd=reads(V.id),nx=ps.find(([j,n])=>!rd[j+'-'+n])||ps[0],again=!!rd[nx[0]+'-'+nx[1]];V.juz=nx[0];V.tab='quran';layer.innerHTML='';draw();openReader(nx[0],nx[1]);if(again)flash('You read this page before. It will not count again.')},
  tune:tuneFlip,begin,win:winner,quit,close,door,sheikhs,hear:hearS,unpick,rec:v=>{put(V.id,['rec'],+v);unpick()},start:()=>startPray(),sheikh,mic,finish,pin,
  stoppray:()=>{clearInterval(timer);timer=null;DB.pt=null;save();close()},
  prayed:()=>{clearInterval(timer);timer=null;P.min=Math.max(P.i[3],Math.round((Date.now()-P.t0)/6e4));askSurah('timer')},
@@ -723,6 +728,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('g[data-a]')){e.preventDefault();A[e.target.dataset.a](e.target.dataset.v,e.target)}});
 document.addEventListener('change',e=>{const b=e.target.closest('[data-c]');if(!b)return;if(b.dataset.c==='restore'){if(b.files[0])restore(b.files[0]);b.value=''}else if(b.dataset.c==='ram'){if(/^\d{4}-\d\d-\d\d$/.test(b.value)){DB.ram=b.value;save();toast('Saved')}}else put(b.dataset.k,[b.dataset.c],b.value)});
 let FAST=1;
+
+document.addEventListener('input',e=>{if(e.target.id!=='sq')return;const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#sl [data-q]').forEach(b=>b.style.display=!q||b.dataset.q.toLowerCase().includes(q)?'':'none')});
 
 if(DEMO)demoFill();
 movePlaces();draw();tick();tunePlay();setInterval(tick,15000);Cloud.start();addEventListener('pagehide',()=>{stopAll();sendPlace()});document.addEventListener('visibilitychange',()=>document.hidden&&sendPlace());
