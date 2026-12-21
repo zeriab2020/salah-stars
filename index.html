@@ -285,7 +285,7 @@ const toks=t=>t.split(/\s+/).map(x=>({x,k:skel(x)})).map(w=>({...w,ok:w.k.length
 const today=()=>dkey(NOW());
 const ramDay=()=>{const d=diffDays(DB.ram,today())+1;return d};
 const season=()=>ramDay()>=1?'r'+DB.ram.slice(0,4):'warmup';
-const reads=(id,z=season())=>Object.fromEntries(Object.entries((st(id).read||{})[z]||{}).filter(([,v])=>v&&!v.x));
+const reads=(id,z=season())=>{const o=Object.fromEntries(Object.entries((st(id).read||{})[z]||{}).filter(([,v])=>v&&!v.x)),c=surCov(id,z);if(c)for(const k in c.syn)if(!o[k])o[k]=c.syn[k];return o};
 const juzOk=id=>(st(id).juz||{})[season()]||{};
 const juzDone=(id,j)=>{const r=reads(id);return portions(j).filter((_,n)=>r[j+'-'+n]).length};
 const juzFull=(id,j)=>juzDone(id,j)===portions(j).length;
@@ -298,10 +298,10 @@ const prec=(id,d,p)=>((st(id).days||{})[d]||{})[p];
 const counts=r=>r&&(r.s==='timer'||r.ok)&&r.s!=='no';
 function doorState(id,d,p){const r=prec(id,d,p),[a,b]=windowOf(d,p),n=NOW();if(r&&r.s!=='no')return r.ok?'gold':r.s==='timer'?'done':'wait';return n<a?'later':n<b?'now':'missed'}
 function week(id){let ok=0,all=0;const d0=salahDay(NOW());for(let i=0;i<7;i++){const d=addDays(d0,-i);if((DB.off[id]||{})[d])continue;for(const p of PK){if(+windowOf(d,p)[1]<(st(id).firstAt||0))continue;if(NOW()<windowOf(d,p)[1]&&!counts(prec(id,d,p)))continue;all++;if(counts(prec(id,d,p)))ok++}}return{ok,all,pct:all?Math.round(ok/all*100):0}}
-function stars(id){let n=0;const s=st(id);for(const d in s.days||{})for(const p of PK){const r=s.days[d][p];if(counts(r))n+=r.ok?2:1}for(const z in s.read||{}){const r=reads(id,z);for(const k in r)n+=r[k].m==='ear'?1:2}if(kid(id)?.grp==='big'){for(const d in s.extra||{})for(const x in s.extra[d])if(xon(id,d,x))n++}return n}
+function stars(id){let n=0;const s=st(id);for(const d in s.days||{})for(const p of PK){const r=s.days[d][p];if(counts(r))n+=r.ok?2:1}for(const z in s.read||{}){const r=reads(id,z);for(const k in r)if(!r[k].syn)n+=r[k].m==='ear'?1:2}for(const z in s.sur||{})n+=surStars(id,z);if(kid(id)?.grp==='big'){for(const d in s.extra||{})for(const x in s.extra[d])if(xon(id,d,x))n++}return n}
 function pub(k){const r=reads(k.id),js=goalJ(k.goal),ks=Object.keys(r).filter(x=>r[x]&&js.includes(+x.split('-')[0]));const jt={};for(const j of js)if(juzFull(k.id,j))jt[j]=Math.max(...portions(j).map((_,n)=>r[j+'-'+n].at));
  const full=js.filter(j=>jt[j]).length,ok=js.filter(j=>juzOk(k.id)[j]).length;
- return{name:k.name,side:k.side,code:(window.KIDS||[]).some(x=>(x.id||slug(x.name,x.side))===k.id)?'':k.code||'',sail:k.sail,goal:k.goal,season:season(),pages:ks.length,juz:full,ok,last:ks.length?Math.max(...ks.map(x=>r[x].at)):0,jt,fin:full===js.length&&ok===js.length?Math.max(...Object.values(jt)):0,stars:stars(k.id),...work(k.id),sal:week(k.id).pct,wk:d7()}}
+ return{name:k.name,side:k.side,code:(window.KIDS||[]).some(x=>(x.id||slug(x.name,x.side))===k.id)?'':k.code||'',sail:k.sail,goal:k.goal,season:season(),pages:Math.floor(ks.length+partialPg(k.id,js,r)),juz:full,ok,last:ks.length?Math.max(...ks.map(x=>r[x].at)):0,jt,fin:full===js.length&&ok===js.length?Math.max(...Object.values(jt)):0,stars:stars(k.id),...work(k.id),sal:week(k.id).pct,wk:d7()}}
 const d7=()=>salahDay(NOW());
 function board(side,goal,grp=''){return kids().filter(k=>k.side===side&&k.goal===goal&&k.grp===grp).map(k=>{const mine=DB.mine.includes(k.id),r=mine||!Cloud.rows[k.id]?pub(k):Cloud.rows[k.id];return{...r,...(r.season===season()?{}:{pages:0,juz:0,last:0,jt:{},fin:0,ok:0}),sal:r.wk&&diffDays(r.wk,d7())<7?r.sal:0,id:k.id,name:k.name}})
  .sort((a,b)=>(b.fin>0)-(a.fin>0)||(a.fin&&a.fin-b.fin)||b.pages-a.pages||a.last-b.last||a.name.localeCompare(b.name))}
@@ -345,10 +345,19 @@ function tasbih(i){const id=V.id,d=salahDay(NOW());if(i!==undefined)TI=Math.max(
  <div class="fd">${DH.map((_,q)=>`<i class="${q===TI?'cur':''} ${tdone(id,d,q)?'ok':''}"></i>`).join('')}</div>
  <div class="row"><button class="btn w s" data-a="tsbg" data-v="-1" ${TI?'':'disabled'}>Back</button><button class="btn w s" data-a="tsbg" data-v="1" ${TI<4?'':'disabled'}>Next card</button><button class="btn s" data-a="close">Close</button></div>`)}
 const xAt=(d,key)=>key==='am'?times(d).fajr:key==='pm'?times(d).asr:windowOf(d,key.slice(2))[0];
-/* Choose a surah: jump to the Quran page where it starts. A page counts once; reading it again does not count. */
-let SPC=null;function surahPages(sid){if(!SPC){SPC=[];let g=1;for(const s of Q.s){SPC.push([g,g+s.v.length-1]);g+=s.v.length}}
- const[x,y]=SPC[sid-1],o=[];Q.j.forEach((ps,j)=>ps.forEach(([a,b],n)=>{if(b>=x&&a<=y)o.push([j+1,n])}));return o}
-function surahList(){const r=reads(V.id);return`<div class="row sp"><h1>Choose a surah</h1><span class="ar" style="font-size:22px;font-weight:800">${kid(V.id).side==='b'?'اختر سورة':'اختاري سورة'}</span></div><input id="sq" type="search" placeholder="Type a name or number" autocomplete="off" style="width:100%;margin:8px 0;padding:12px;border-radius:12px;border:2px solid #cfd8dc;font:inherit"><p class="small mut">Each page counts once. If you read it again, it does not count again.</p><div id="sl" style="max-height:48vh;overflow:auto;display:grid;gap:8px">${Q.s.map((s,i)=>{const ps=surahPages(i+1),d=ps.filter(([j,n])=>r[j+'-'+n]).length;return`<button class="btn w s" data-a="pks" data-v="${i+1}" data-q="${(i+1)+' '+s.t.toLowerCase()+' '+s.n}" style="display:flex;justify-content:space-between;gap:8px;text-align:left"><span>${i+1}. ${s.t} <span class="ar">${s.n}</span></span><b>${d===ps.length?'✓ read':d?d+'/'+ps.length+' pages':ps.length+(ps.length>1?' pages':' page')}</b></button>`}).join('')}</div><button class="btn" data-a="close" style="margin-top:10px">Close</button>`}
+/* ---- Surah reading: every surah has its own pages (about 10 ayahs each), never mixed with another surah ---- */
+const spN=sid=>Math.max(1,Math.round(S(sid).v.length/10));
+function sp(sid,n){const L=S(sid).v.length,c=spN(sid),x=Math.floor(n*L/c)+1,y=Math.floor((n+1)*L/c),o=[];for(let i=x;i<=y;i++)o.push([sid,i]);return o}
+let SOF=null;const so=sid=>{if(!SOF){SOF=[0];let g=0;for(const s of Q.s){SOF.push(g);g+=s.v.length}}return SOF[sid]};
+const surs=(id,z=season())=>Object.fromEntries(Object.entries(((st(id).sur||{})[z])||{}).filter(([,v])=>v&&!v.x));
+const SC={};
+function surCov(id,z=season()){const p=surs(id,z),ks=Object.keys(p);if(!ks.length)return null;const sig=ks.join()+':'+ks.reduce((q,k)=>q+p[k].at,0),c=SC[id+z];if(c&&c.sig===sig)return c;
+ const cov=new Map();for(const k of ks){const[s,n]=k.split('-').map(Number);if(!Q.s[s-1]||n>=spN(s))continue;for(const[,x]of sp(s,n))cov.set(so(s)+x,p[k])}
+ const syn={};Q.j.forEach((ps,j)=>ps.forEach(([x,y],n)=>{let at=0,ear=false;for(let g=x;g<=y;g++){const q=cov.get(g);if(!q)return;at=Math.max(at,q.at);if(q.m==='ear')ear=true}syn[(j+1)+'-'+n]={m:ear?'ear':'mic',at,syn:1}}));
+ return SC[id+z]={sig,cov,syn}}
+function partialPg(id,js,r){const c=surCov(id);if(!c)return 0;let t=0;for(const j of js)portions(j).forEach(([x,y],n)=>{if(r[j+'-'+n])return;let q=0;for(let g=x;g<=y;g++)if(c.cov.has(g))q++;t+=q/(y-x+1)});return t}
+function surStars(id,z){const p=surs(id,z),ks=Object.keys(p);if(!ks.length)return 0;const real=new Set();for(const k in((st(id).read||{})[z]||{})){const v=st(id).read[z][k];if(v&&!v.x){const[j,n]=k.split('-').map(Number),pt=Q.j[j-1]?.[n];if(pt)for(let g=pt[0];g<=pt[1];g++)real.add(g)}}
+ let t=0;for(const k of ks){const[s,n]=k.split('-').map(Number);if(!Q.s[s-1]||n>=spN(s))continue;if(sp(s,n).every(([,x])=>real.has(so(s)+x)))continue;t+=p[k].m==='ear'?1:2}return t}
 /* Surah Al-Kahf, every Friday, for the older girls: 110 ayahs in 11 pages of 10. */
 const KN=11,kp=n=>{const o=[];for(let a=n*10+1;a<=Math.min(110,n*10+10);a++)o.push([18,a]);return o};
 const isFri=d=>new Date(d+'T12:00Z').getUTCDay()===5;
@@ -382,11 +391,17 @@ function vToday(k){const n=NOW(),d=salahDay(n),nx=nextPrayer(n),cur=PR.find(p=>d
  ${k.grp==='big'?kahfCard(k,d)+extras(k,d):''}
  <button class="btn w s" data-a="out" style="justify-self:start">Not ${esc(k.name)}? Switch</button></div>`}
 function curJuz(k){const js=goalJ(k.goal),rd=ramDay();if(js.length===1)return 30;const open=js.find(j=>!juzFull(k.id,j));return open||Math.min(30,Math.max(1,rd))}
-function vQuran(k){const r=reads(k.id);if(V.juz){const j=V.juz,f=juzFull(k.id,j),ok=juzOk(k.id)[j];let nextN=portions(j).findIndex((_,n)=>!r[j+'-'+n]);const[a]=portion(j,0);
+function qChoose(k){const b=k.side==='b';return`<div class="wrap"><div><h1>My Quran</h1><p class="mut">How do you want to read today?</p></div>
+ <button class="btn" data-a="qm" data-v="s" style="display:grid;gap:6px;padding:26px 18px;text-align:center;min-height:150px;place-content:center"><span class="ar" style="font-size:38px">سورة</span><b style="font-size:26px">Surah</b><span style="font-size:15px;font-weight:600">Pick any surah. Each surah has its own pages.</span></button>
+ <button class="btn b" data-a="qm" data-v="j" style="display:grid;gap:6px;padding:26px 18px;text-align:center;min-height:150px;place-content:center"><span class="ar" style="font-size:38px">جزء</span><b style="font-size:26px">Juz</b><span style="font-size:15px;font-weight:600">Read the Quran page by page, juz by juz.</span></button></div>`}
+function qSurah(k){const rd=surs(k.id);return`<div class="wrap"><div class="row sp"><h1>Surah</h1><button class="btn w s" data-a="qm" data-v="">Surah or Juz</button></div><p class="mut">With Sheikh ${rec()[2]}</p><button class="btn b s" data-a="sheikhs">Choose your sheikh</button>
+ <input id="sq" type="search" placeholder="Type a name or number" autocomplete="off" style="width:100%;padding:12px;border-radius:12px;border:2px solid #cfd8dc;font:inherit"><p class="small mut">Each page counts once. If you read it again, it does not count again.</p>
+ <div id="sl" style="display:grid;gap:8px">${Q.s.map((s,i)=>{const N=spN(i+1),d=[...Array(N).keys()].filter(n=>rd[(i+1)+'-'+n]).length;return`<button class="btn w s" data-a="pks" data-v="${i+1}" data-q="${(i+1)+' '+s.t.toLowerCase()+' '+s.n}" style="display:flex;justify-content:space-between;gap:8px;text-align:left"><span>${i+1}. ${s.t} <span class="ar">${s.n}</span></span><b>${d===N?'✓ read':d?d+'/'+N+' pages':N+(N>1?' pages':' page')}</b></button>`}).join('')}</div></div>`}
+function vQuran(k){if(V.qid!==k.id){V.qid=k.id;V.qm=null}if(!V.qm)return qChoose(k);if(V.qm==='s')return qSurah(k);const r=reads(k.id);if(V.juz){const j=V.juz,f=juzFull(k.id,j),ok=juzOk(k.id)[j];let nextN=portions(j).findIndex((_,n)=>!r[j+'-'+n]);const[a]=portion(j,0);
   return`<div class="wrap"><div class="row sp"><button class="btn w s" data-a="juz" data-v="">All juz</button><span class="ar" style="font-size:24px;font-weight:800">الجزء ${arn(j)}</span></div><div><h1>Juz ${j}</h1><p class="mut">Starts at ${S(a[0]).t} ${a[1]}. <b style="color:var(--palm)">Green</b> you read aloud, 2 stars. <b style="color:#0a6a91">Blue</b> you followed the Sheikh, 1 star.</p></div>
   ${f?`<div class="today-q"><h2>${ok?'Juz finished. Mashallah!':'All pages read'}</h2><p>${ok?'A grown-up heard you and signed it.':'Now recite any page to a grown-up. They sign it in Grown-ups.'}</p></div>`:`<button class="btn" data-a="read" data-v="${nextN}">Read page ${nextN+1}</button>`}
   ${road(k,portions(j).map((_,n)=>{const x=r[j+'-'+n],df=draftOf(k.id,j+'-'+n);return{t:n+1,c:x?(x.m==='ear'?'ear':'mic'):df?'part':'',l:!x&&df?'Started':'',a:'read',v:n,n:`Page ${n+1}${x?', read':df?', started':''}`}}),nextN<0?portions(j).length-1:nextN-1,{next:nextN})}</div>`}
- const c=curJuz(k);return`<div class="wrap"><div><h1>My Quran</h1><p class="mut">With Sheikh ${rec()[2]}</p><button class="btn b s" data-a="sheikhs" style="margin-top:10px">Choose your sheikh</button> <button class="btn b s" data-a="surahs" style="margin-top:10px">Choose a surah</button></div>${juzRoad(k,season(),c)}</div>`}
+ const c=curJuz(k);return`<div class="wrap"><div><h1>My Quran</h1><p class="mut">With Sheikh ${rec()[2]}</p><button class="btn b s" data-a="sheikhs" style="margin-top:10px">Choose your sheikh</button> <button class="btn w s" data-a="qm" data-v="" style="margin-top:10px">Surah or Juz</button></div>${juzRoad(k,season(),c)}</div>`}
 function vRace(k){const g=V.goal||k.goal,b=board(k.side,g,k.grp),tot=goalPages(g),rd=ramDay(),exp=rd>=1?Math.min(1,rd/30):0,act=b.filter(x=>x.pages),tj=g==='30'?Math.min(30,Math.max(1,rd)):30;
  const firsts=b.filter(x=>x.jt&&x.jt[tj]).sort((x,y)=>x.jt[tj]-y.jt[tj]);const ord=['1st','2nd','3rd'];
  const status=(x,i)=>x.fin?`Finished ${ord[i]||i+1+'th'}!`:!x.pages?'Ready to go':rd<1?`${x.pages} pages`:x.pages/tot>=exp-1/30?'On track':`${Math.max(1,Math.ceil(exp*tot-x.pages))} pages behind`;
@@ -570,8 +585,8 @@ const noSound=()=>blocked?'This preview window blocks sound. Download the app an
 const T={};async function timing(s){const id=rec()[0],k=id+'-'+s;if(T[k])return T[k];const c='t'+k;try{const l=localStorage.getItem(c);if(l)return T[k]=JSON.parse(l)}catch(e){}
  const r=await fetch(`https://mp3quran.net/api/v3/ayat_timing?surah=${s}&read=${id}`);if(!r.ok)throw Error('timing');const o=[];for(const x of await r.json())if(x.ayah>0)o[x.ayah]=[x.start_time/1e3,x.end_time/1e3];
  if(o.length!==S(s).v.length+1)throw Error('timing');for(let a=1;a<o.length-1;a++)if(o[a+1][0]>o[a][0])o[a][1]=Math.min(o[a][1],o[a+1][0]);try{localStorage.setItem(c,JSON.stringify(o))}catch(e){}return T[k]=o}
-function openReader(j,n){tuneStop(true);const ay=(typeof j==='string'?kp(n):portion(j,n)).map(([s,a])=>{const w=toks(ayText([s,a])),idx=w.map((x,i)=>x.ok?i:-1).filter(i=>i>=0);if(OPEN.has(s+':'+a))idx.shift();return{s,a,w,idx,hit:new Set(),done:null,heard:0,voice:0}});
- R={k:typeof j==='string',j,n,ay,i:0,mode:null,lit:st(V.id).lit!=='n'};new Set(ay.map(y=>y.s)).forEach(s=>timing(s).catch(()=>{}));
+function openReader(j,n){tuneStop(true);const ay=(typeof j==='string'?(j[0]==='k'?kp(n):sp(+j.slice(1),n)):portion(j,n)).map(([s,a])=>{const w=toks(ayText([s,a])),idx=w.map((x,i)=>x.ok?i:-1).filter(i=>i>=0);if(OPEN.has(s+':'+a))idx.shift();return{s,a,w,idx,hit:new Set(),done:null,heard:0,voice:0}});
+ R={k:typeof j==='string'&&j[0]==='k',su:typeof j==='string'&&j[0]==='s'?+j.slice(1):0,j,n,ay,i:0,mode:null,lit:st(V.id).lit!=='n'};new Set(ay.map(y=>y.s)).forEach(s=>timing(s).catch(()=>{}));
  layer.innerHTML=`<div class="full" role="dialog" aria-label="Quran reader"><div class="rtop"><button class="x" data-a="quit" aria-label="Close">✕</button><div class="bar"><i id="rb"></i></div><b id="rc"></b><button class="btn w s" id="rs" data-a="sheikhs"></button></div><div class="mushaf" lang="ar" id="mu">${ay.map((y,i)=>(i===0||y.a===1?`<div class="sh">سورة ${S(y.s).n}</div>${y.a===1&&y.s!==1&&y.s!==9?'<div class="bs">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>':''}`:'')+`<span class="ay" id="a${i}">${y.w.map((w,q)=>`<span class="w" id="w${i}_${q}">${w.x}</span>`).join(' ')}</span> <span class="n">﴿${arn(y.a)}﴾</span> `).join('')}</div><div class="ctl"><div class="in"><div class="msg" id="rm" aria-live="polite"></div><div id="mm" hidden><i></i></div><div class="two" id="rbt"></div></div></div></div>`;
  const df=draftOf(V.id,j+'-'+n);if(df&&df.length===ay.length){ay.forEach((y,i)=>{y.done={e:'ear',m:'mic',v:'voice'}[df[i]]||null});R.i=ay.findIndex(y=>!y.done);if(R.i<0)R.i=ay.length}
  DB.open={id:V.id,j,n,at:Date.now()};save();
@@ -661,7 +676,7 @@ function hear(h,from,t0){let flat=[];for(let i=from[0];i<R.ay.length;i++)R.ay[i]
 function mic(){adhanStop();if(R.mode==='mic'){stopAll();paint(false);return say('Paused.')}stopAll();if(inClaude){R.mode=null;return Mic.no()}R.mode='mic';awake(true);R.ay[R.i].t=Date.now();Mic.since=Mic.last=Mic.quick=0;Mic.going=false;paint();cursor();Mic.start()}
 
 /* Turning the page: save it, then open the next page, surah or juz by itself and carry on the same way. No questions in between. */
-function savePage(){if(R.k)return kSave();const a=R.ay.map(y=>y.done),m=a.filter(x=>x==='ear').length>a.length/2?'ear':a.includes('voice')?'voice':'mic',key=R.j+'-'+R.n,old=reads(V.id)[key];setPlace(V.id,key,'',null,true);
+function savePage(){if(R.k)return kSave();if(R.su)return sSave();const a=R.ay.map(y=>y.done),m=a.filter(x=>x==='ear').length>a.length/2?'ear':a.includes('voice')?'voice':'mic',key=R.j+'-'+R.n,old=reads(V.id)[key];setPlace(V.id,key,'',null,true);
  if(!old)put(V.id,['read',season(),key],{m,at:+NOW(),x:0});else if(old.m==='ear'&&m!=='ear')put(V.id,['read',season(),key],{m,at:old.at,x:0});save();return!!old}
 // After a new page: the next unread one. After a page read before: simply the one that follows.
 function pageAfter(j,n,again){const r=reads(V.id),g=goalJ(kid(V.id).goal),js=g.includes(j)?g:[j],all=js.flatMap(q=>portions(q).map((_,x)=>[q,x])),i=all.findIndex(p=>p[0]===j&&p[1]===n);
@@ -670,13 +685,18 @@ function kSave(){const a=R.ay.map(y=>y.done),m=a.filter(x=>x==='ear').length>a.l
 function kTurn(mode){const d=R.j.slice(1),n=R.n;kSave();const dn=kDone(V.id,d),nx=[...dn.keys()].slice(n+1).find(i=>!dn[i])??[...dn.keys()].slice(0,n).find(i=>!dn[i]);
  if(mode==='mic')stopAll();if(nx===undefined){stopAll();R=null;DB.open=null;save();bell();setTimeout(confetti,60);draw();return modal(`<div style="width:150px;margin:auto">${ride(kid(V.id))}</div><h1>Al-Kahf is done. Mashallah!</h1><p>Jumu’ah Mubarak. See you next Friday.</p><button class="btn" data-a="close">Alhamdulillah</button>`)}
  openReader('k'+d,nx);R.k=1;flash(`Page ${n+1} saved. ${kCount(V.id,d)} of ${KN} done.`);const me=R;if(mode==='ear'){R.mode='ear';R.warned=false;paint();cue()}else if(mode==='mic'){say('Next page. Keep reading.');setTimeout(()=>{if(R===me&&!R.mode&&!document.hidden)mic()},350)}}
-function turnPage(mode){if(R.k)return kTurn(mode);const{j,n}=R,was=juzFull(V.id,j),again=savePage(),full=juzFull(V.id,j)&&!was,nx=pageAfter(j,n,again);
+function sSave(){const a=R.ay.map(y=>y.done),m=a.filter(x=>x==='ear').length>a.length/2?'ear':a.includes('voice')?'voice':'mic',key=R.su+'-'+R.n,old=surs(V.id)[key];setPlace(V.id,R.j+'-'+R.n,'',null,true);
+ if(!old)put(V.id,['sur',season(),key],{m,at:+NOW(),x:0});else if(old.m==='ear'&&m!=='ear')put(V.id,['sur',season(),key],{m,at:old.at,x:0});save();return!!old}
+function sTurn(mode){const sid=R.su,n=R.n,N=spN(sid);sSave();if(mode==='mic')stopAll();
+ if(n+1>=N){stopAll();R=null;DB.open=null;V.tab='quran';V.qm='s';save();bell();setTimeout(confetti,60);draw();return modal(`<div style="width:150px;margin:auto">${ride(kid(V.id))}</div><h1>${S(sid).t} is done. Mashallah!</h1><p>Choose another surah, or take a rest.</p><button class="btn" data-a="close">Alhamdulillah</button>`)}
+ openReader('s'+sid,n+1);flash(`Page ${n+1} of ${N} saved.`);const me=R;if(mode==='ear'){R.mode='ear';R.warned=false;paint();cue()}else if(mode==='mic'){say('Next page. Keep reading.');setTimeout(()=>{if(R===me&&!R.mode&&!document.hidden)mic()},350)}}
+function turnPage(mode){if(R.k)return kTurn(mode);if(R.su)return sTurn(mode);const{j,n}=R,was=juzFull(V.id,j),again=savePage(),full=juzFull(V.id,j)&&!was,nx=pageAfter(j,n,again);
  if(mode==='mic')stopAll();
  if(!nx){stopAll();R=null;DB.open=null;save();bell();setTimeout(confetti,60);return modal(`<div style="width:150px;margin:auto">${ride(kid(V.id))}</div><h1>${juzFull(V.id,j)?'You reached the end. Mashallah!':'Page saved'}</h1><p>Recite a page to a grown-up so they can sign your juz.</p><button class="btn" data-a="close">Alhamdulillah</button>`)}
  V.juz=nx[0];openReader(...nx);flash(full?`Juz ${j} is read. Mashallah! Now juz ${nx[0]}.`:nx[0]!==j?`Now juz ${nx[0]}`:`Page ${n+1} saved. Your ${noun(kid(V.id))} moved!`);if(full)confetti();
  const me=R;if(mode==='ear'){R.mode='ear';R.warned=false;paint();cue()}else if(mode==='mic'){say('Next page. Keep reading.');setTimeout(()=>{if(R===me&&!R.mode&&!document.hidden)mic()},350)}}
 // If the phone closed the app in the middle of reading, open the same page again after the code.
-function reopen(id){const o=DB.open;if(!o||o.id!==id||busy())return;if(typeof o.j==='string'&&o.j==='k'+salahDay(NOW())&&Date.now()-o.at<12*36e5){V.tab='today';draw();openReader(o.j,o.n);R.k=1;return}if(Date.now()-o.at>12*36e5||!portions(o.j)?.[o.n]){DB.open=null;return save()}V.tab='quran';V.juz=o.j;draw();openReader(o.j,o.n)}
+function reopen(id){const o=DB.open;if(!o||o.id!==id||busy())return;if(typeof o.j==='string'&&o.j[0]==='s'&&Date.now()-o.at<12*36e5){V.tab='quran';V.qm='s';V.qid=id;draw();openReader(o.j,o.n);return}if(typeof o.j==='string'&&o.j==='k'+salahDay(NOW())&&Date.now()-o.at<12*36e5){V.tab='today';draw();openReader(o.j,o.n);R.k=1;return}if(Date.now()-o.at>12*36e5||!portions(o.j)?.[o.n]){DB.open=null;return save()}V.tab='quran';V.juz=o.j;draw();openReader(o.j,o.n)}
 function finish(){turnPage(null)}
 let ft;function flash(t){$('#pg')?.remove();const e=document.createElement('div');e.id='pg';e.setAttribute('role','status');e.textContent=t;$('.full')?.append(e);clearTimeout(ft);ft=setTimeout(()=>e.remove(),3500)}
 function confetti(){const o=$('.ov')||$('.full');if(o)o.insertAdjacentHTML('beforeend','<div class="conf" aria-hidden="true">'+Array.from({length:36},(_,i)=>`<i style="left:${Math.random()*100}%;background:${COL[i%8]};animation-delay:${Math.random()*.9}s"></i>`).join('')+'</div>')}
@@ -697,7 +717,7 @@ const A={
  goal:v=>{V.goal=v;draw()},
  read:(v,b)=>{V.juz=+(b.dataset.j||V.juz);V.tab='quran';draw();openReader(V.juz,+v)},
  pth:v=>{V.path=v;draw()},pz:v=>{V.z=v;draw()},wk:v=>{V.wk=+v;draw()},oldjuz:()=>toast('This path is finished and saved'),backup,
- surahs:()=>modal(surahList()),pks:v=>{const ps=surahPages(+v),rd=reads(V.id),nx=ps.find(([j,n])=>!rd[j+'-'+n])||ps[0],again=!!rd[nx[0]+'-'+nx[1]];V.juz=nx[0];V.tab='quran';layer.innerHTML='';draw();openReader(nx[0],nx[1]);if(again)flash('You read this page before. It will not count again.')},
+ qm:v=>{V.qm=v||null;V.juz=null;V.tab='quran';draw()},pks:v=>{const sid=+v,N=spN(sid),rd=surs(V.id);let nx=[...Array(N).keys()].find(i=>!rd[sid+'-'+i]);const again=nx===undefined;if(again)nx=0;V.tab='quran';V.qm='s';V.qid=V.id;layer.innerHTML='';draw();openReader('s'+sid,nx);if(again)flash('You read this surah before. It will not count again.')},
  tune:tuneFlip,begin,win:winner,quit,close,door,sheikhs,hear:hearS,unpick,rec:v=>{put(V.id,['rec'],+v);unpick()},start:()=>startPray(),sheikh,mic,finish,pin,
  stoppray:()=>{clearInterval(timer);timer=null;DB.pt=null;save();close()},
  prayed:()=>{clearInterval(timer);timer=null;P.min=Math.max(P.i[3],Math.round((Date.now()-P.t0)/6e4));askSurah('timer')},

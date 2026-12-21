@@ -19,6 +19,7 @@ window.KIDS = [
   { name: "Wood O", ar: "وود", side: 'g', grp: "big", code: '6ff431152e8927e0d8c2a5ac1245306e' },
   { name: "Ahmed O", ar: "أحمد", side: 'b', code: '036e8d96793de989c52c0341e83dac8b' },
   { name: "Amal O", ar: "آمال", side: 'g', code: '0902c518b5145d0c9c822d12fb20bd6d' },
+  { name: "Yumna", ar: "يمنى", side: 'g', grp: "big", code: '3b1289adad17b41081f0c81c7b9d455e' },
 ];
 // Grown-up code, scrambled. The real one stays private.
 window.GROWN = '3201b48fa56f47bda3c643510fb95f4b';
