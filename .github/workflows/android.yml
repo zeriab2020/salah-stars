@@ -1,6 +1,8 @@
 name: Build Android app
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -38,3 +40,10 @@ jobs:
         with:
           name: SalahQuranStars-android-apk
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish a download link (Releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk SalahQuranStars.apk
+          gh release delete android-latest -y --cleanup-tag || true
+          gh release create android-latest SalahQuranStars.apk --title "Salah and Quran Stars (Android)" --notes "Download SalahQuranStars.apk on your Android phone, open it, and allow install from this source."
