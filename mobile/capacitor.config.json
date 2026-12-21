@@ -1,0 +1,8 @@
+{
+  "appId": "com.zeriab.salahquranstars",
+  "appName": "Salah and Quran Stars",
+  "webDir": "www",
+  "backgroundColor": "#ffffff",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "always" }
+}
