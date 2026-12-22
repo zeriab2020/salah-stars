@@ -189,15 +189,20 @@ function demoFill(){NOW=()=>new Date(+new Date('2027-02-12T21:05:00Z')+(Date.now
 const T0=Date.now();
 
 /* Pure helpers: Raleigh time, prayer times, Arabic matching. */
-const TZ='America/New_York',MASJID=[35.889,-78.7886]; // coordinates the Islamic Association of Raleigh uses
+/* Each child has a place: 'us' = Raleigh (Islamic Association of Raleigh coordinates), 'sa' = Makkah, Saudi Arabia (Umm al-Qura). */
+const LOCS={us:{tz:'America/New_York',c:[35.889,-78.7886],name:'Raleigh'},sa:{tz:'Asia/Riyadh',c:[21.4225,39.8262],name:'Makkah'}};
+let LOC='us',TZ=LOCS.us.tz,MASJID=LOCS.us.c;
+function setLoc(l){l=LOCS[l]?l:'us';LOC=l;TZ=LOCS[l].tz;MASJID=LOCS[l].c}
+const placeName=()=>LOCS[LOC].name;
+function withLoc(id,f){const o=LOC;setLoc(kid(id)?.loc);try{return f()}finally{setLoc(o)}}
 const PR=[['fajr','Fajr','الفجر',2],['dhuhr','Dhuhr','الظهر',4],['asr','Asr','العصر',4],['maghrib','Maghrib','المغرب',3],['isha','Isha','العشاء',4]];
 const dkey=d=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
 const addDays=(k,n)=>{const d=new Date(k+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const diffDays=(a,b)=>Math.round((new Date(b+'T12:00:00Z')-new Date(a+'T12:00:00Z'))/864e5);
 const clock=d=>d.toLocaleTimeString('en-US',{timeZone:TZ,hour:'numeric',minute:'2-digit'});
 const _t={};
-function times(k){if(_t[k])return _t[k];const[y,m,d]=k.split('-').map(Number);const p=adhan.CalculationMethod.NorthAmerica();p.madhab=adhan.Madhab.Shafi;
- const t=new adhan.PrayerTimes(new adhan.Coordinates(...MASJID),new Date(y,m-1,d),p);return _t[k]={fajr:t.fajr,sunrise:t.sunrise,dhuhr:t.dhuhr,asr:t.asr,maghrib:t.maghrib,isha:t.isha}}
+function times(k){const ck=LOC+k;if(_t[ck])return _t[ck];const[y,m,d]=k.split('-').map(Number);const p=LOC==='sa'?adhan.CalculationMethod.UmmAlQura():adhan.CalculationMethod.NorthAmerica();p.madhab=adhan.Madhab.Shafi;
+ const t=new adhan.PrayerTimes(new adhan.Coordinates(...MASJID),new Date(y,m-1,d),p);return _t[ck]={fajr:t.fajr,sunrise:t.sunrise,dhuhr:t.dhuhr,asr:t.asr,maghrib:t.maghrib,isha:t.isha}}
 // A salah day runs from Fajr to the next Fajr, so Isha stays open after midnight.
 function salahDay(now){const k=dkey(now);return now<times(k).fajr?addDays(k,-1):k}
 function windowOf(k,p){const t=times(k);const end={fajr:t.sunrise,dhuhr:t.asr,asr:t.maghrib,maghrib:t.isha}[p]||times(addDays(k,1)).fajr;return[t[p],end]}
@@ -209,8 +214,8 @@ function same(a,b){if(a===b)return true;if(!a||!b)return false;const n=Math.max(
 // Walk heard words along the expected words; returns indexes matched, starting at `from`.
 function align(words,heard,from){const hit=[];let p=from;for(const h of heard){for(let i=p;i<Math.min(words.length,p+5);i++)if(same(words[i],h)){hit.push(i);p=i+1;break}}return hit}
 const OPEN=new Set('2:1 3:1 7:1 10:1 11:1 12:1 13:1 14:1 15:1 19:1 20:1 26:1 27:1 28:1 29:1 30:1 31:1 32:1 36:1 38:1 40:1 41:1 42:1 42:2 43:1 44:1 45:1 46:1 50:1 68:1'.split(' '));
-function ics(days,from){const z=d=>d.toISOString().replace(/[-:]|\.\d+/g,'');const o=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Salah and Quran Stars//Raleigh//EN','X-WR-CALNAME:Raleigh Salah'];
- for(let i=0;i<days;i++){const k=addDays(from,i);for(const p of PR){const t=times(k)[p[0]];if(t<new Date())continue;o.push('BEGIN:VEVENT','UID:'+k+'-'+p[0]+'@raleigh-salah','DTSTAMP:'+z(new Date()),'DTSTART:'+z(t),'DTEND:'+z(new Date(+t+6e5)),'SUMMARY:'+p[1]+' '+p[2],'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Time for '+p[1],'TRIGGER:PT0M','END:VALARM','END:VEVENT')}}
+function ics(days,from){const z=d=>d.toISOString().replace(/[-:]|\.\d+/g,'');const o=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Salah and Quran Stars//'+placeName()+'//EN','X-WR-CALNAME:'+placeName()+' Salah'];
+ for(let i=0;i<days;i++){const k=addDays(from,i);for(const p of PR){const t=times(k)[p[0]];if(t<new Date())continue;o.push('BEGIN:VEVENT','UID:'+k+'-'+p[0]+'@salah-'+LOC,'DTSTAMP:'+z(new Date()),'DTSTART:'+z(t),'DTEND:'+z(new Date(+t+6e5)),'SUMMARY:'+p[1]+' '+p[2],'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Time for '+p[1],'TRIGGER:PT0M','END:VALARM','END:VEVENT')}}
  return o.concat('END:VCALENDAR','').join('\r\n')}
 
 /* Optional shared race between homes (Firebase). Off until config.js has keys.
@@ -268,7 +273,7 @@ const car=([c,e])=>`<svg viewBox="0 0 100 64" aria-hidden="true"><path d="M5 45c
 const balloon=([c,e])=>`<svg viewBox="0 0 64 84" aria-hidden="true"><path d="M22 52 26 66M42 52 38 66" stroke="#7a4524" stroke-width="2"/><path d="M32 2C14 2 4 14 4 28c0 12 10 20 17 27h22c7-7 17-15 17-27C60 14 50 2 32 2z" fill="${COL[c]}"/><path d="M32 2c-8 4-12 14-12 26 0 11 3 20 6 27h12c3-7 6-16 6-27C44 16 40 6 32 2z" fill="#fff" opacity=".35"/><g transform="translate(32 28)">${em(e)}</g><path d="M20 53h24v4H20z" fill="#ffc92e"/><path d="M24 66h16l-2 14H26z" fill="#b3702f"/><path d="M23 65h18v4H23z" fill="#7a4524"/></svg>`;
 const ride=k=>k.side==='g'?balloon(k.sail):car(k.sail),noun=k=>k.side==='g'?'balloon':'car';
 function kids(){const m=new Map();const add=k=>{const id=k.id||slug(k.name,k.side);if(!m.has(id)){const h=[...id].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);const s=DB.st[id]||{},r=Cloud.rows[id]||{};
-  m.set(id,{id,name:k.name,ar:k.ar||'',side:k.side,grp:k.grp||'',code:k.code||r.code||'',sail:s.sail||r.sail||[h%8,(h>>>4)%6],goal:s.goal||r.goal||'30'})}};
+  m.set(id,{id,name:k.name,ar:k.ar||'',side:k.side,grp:k.grp||'',loc:k.loc||'',code:k.code||r.code||'',sail:s.sail||r.sail||[h%8,(h>>>4)%6],goal:s.goal||r.goal||'30'})}};
  (DEMO?DEMOK:window.KIDS||[]).forEach(add);DB.added.forEach(add);for(const id in Cloud.rows)add({...Cloud.rows[id],id});return[...m.values()]}
 const kid=id=>kids().find(k=>k.id===id);
 // Every record carries u = when it changed. Whatever a change replaces is kept in `kept`, so no work is ever erased.
@@ -316,7 +321,7 @@ const SIDE={g:['Girls','البنات','#e0468b'],b:['Boys','الأولاد','#15
 function phase(){const n=NOW(),t=times(dkey(n));return n<t.fajr?'night':n<t.dhuhr&&n<t.sunrise?'fajr':n<t.asr?'day':n<t.maghrib?'asr':n<t.isha?'maghrib':'night'}
 const left=(ms)=>{const m=Math.max(0,Math.ceil(ms/6e4));return m>=60?Math.floor(m/60)+' h '+m%60+' min':m+' min'};
 
-function draw(){const k=V.id&&kid(V.id);document.body.className=(k?k.side:V.side)||'';let h=DEMO?'<div class="demo">Example with made-up kids and progress</div>':'';
+function draw(){const k=V.id&&kid(V.id);setLoc(k&&k.loc);document.body.className=(k?k.side:V.side)||'';let h=DEMO?'<div class="demo">Example with made-up kids and progress</div>':'';
  if(!k&&V.tab!=='grown')h+=V.side?vNames():vSide();
  else if(kLock(k)){h+=vKahfGate(k);app.innerHTML=h;return}
  else h+=({today:vToday,path:vPath,quran:vQuran,race:vRace,grown:vGrown})[V.tab](k);
@@ -363,7 +368,8 @@ const KN=11,kp=n=>{const o=[];for(let a=n*10+1;a<=Math.min(110,n*10+10);a++)o.pu
 const isFri=d=>new Date(d+'T12:00Z').getUTCDay()===5;
 const kDone=(id,d)=>Array.from({length:KN},(_,n)=>xon(id,d,'kahf-'+n));
 const kCount=(id,d)=>kDone(id,d).filter(Boolean).length;
-function kahfMissed(id){const f=firstMs(id);if(!isFinite(f))return 0;const t=salahDay(NOW());let m=0;for(let d=salahDay(new Date(f));d<t;d=addDays(d,1))if(isFri(d)&&!(DB.off[id]||{})[d]&&kCount(id,d)<KN)m++;return m}
+function kahfMissed(id){return withLoc(id,()=>kahfMissed0(id))}
+function kahfMissed0(id){const f=firstMs(id);if(!isFinite(f))return 0;const t=salahDay(NOW());let m=0;for(let d=salahDay(new Date(f));d<t;d=addDays(d,1))if(isFri(d)&&!(DB.off[id]||{})[d]&&kCount(id,d)<KN)m++;return m}
 const kLock=k=>!!(k&&k.grp==='big'&&!DEMO&&V.tab!=='grown'&&isFri(salahDay(NOW()))&&kCount(k.id,salahDay(NOW()))<KN);
 function vKahfGate(k){const d=salahDay(NOW()),n=kCount(k.id,d),nx=kDone(k.id,d).indexOf(false);
  return`<div class="sky ${phase()}"><div class="orb"></div><div class="hero">${ride(k)}</div><div class="in"><div class="next"><h1>Jumu’ah Mubarak, ${esc(k.name.split(' ')[0])}!</h1><p>It is Friday.</p></div></div></div>
@@ -384,7 +390,7 @@ function extras(k,d){const xb=(key,en,ar)=>`<button class="xt ${xon(k.id,d,key)?
 function vToday(k){const n=NOW(),d=salahDay(n),nx=nextPrayer(n),cur=PR.find(p=>doorState(k.id,d,p[0])==='now');const rd=ramDay(),j=curJuz(k),done=juzDone(k.id,j),tot=portions(j).length;
  const fri=new Date(d+'T12:00Z').getUTCDay()===5;
  return`<div class="sky ${phase()}"><div class="orb"></div><div class="hero">${ride(k)}</div><div class="in"><div class="top"><button class="me" data-a="sail" aria-label="Change my ${noun(k)}">${ride(k)}${esc(k.name)}</button><span class="pill">${stars(k.id)} stars</span></div>
- <div class="next"><h1>${cur?`Time for ${cur[1]}`:`${nx.p[1]} in ${left(nx.at-n)}`}</h1><p>${cur?`Tap the glowing door. ${nx.p[1]} is at ${clock(nx.at)}.`:`${nx.p[1]} is at ${clock(nx.at)} in Raleigh.`}</p></div></div></div>
+ <div class="next"><h1>${cur?`Time for ${cur[1]}`:`${nx.p[1]} in ${left(nx.at-n)}`}</h1><p>${cur?`Tap the glowing door. ${nx.p[1]} is at ${clock(nx.at)}.`:`${nx.p[1]} is at ${clock(nx.at)} in ${placeName()}.`}</p></div></div></div>
  <div class="wall"><div class="doors">${PR.map(p=>{const s=doorState(k.id,d,p[0]);const w={later:clock(windowOf(d,p[0])[0]),now:'Pray now',missed:'Make it up',wait:'Ask parent',done:'Prayed',gold:'Prayed'}[s];const dr=`<button class="door ${s}" data-a="door" data-v="${p[0]}"><i>${DOORART[s]||''}</i><b>${p[0]==='dhuhr'&&fri&&s!=='missed'?'Jumu’ah':p[1]}</b><small>${w}</small></button>`;return k.grp==='big'?`<div class="dw">${dr}${snBtn(k.id,d,p[0])}</div>`:dr}).join('')}</div>${strip(k,d)}</div>
  <div class="wrap">
  <section class="today-q"><div class="row sp"><h2>${rd>=1&&rd<=30?`Ramadan day ${rd}`:'Warm-up reading'}</h2><b>Juz ${j}</b></div><p>${done===tot?'You read every page. Ask a parent to hear you.':`${done} of ${tot} pages read`}</p><div class="bar"><i style="width:${done/tot*100}%"></i></div><button class="btn" data-a="juz" data-v="${j}">${done===tot?'See my pages':done?'Keep reading':'Start reading'}</button>${rd<1?`<p class="small">${1-rd} days until Ramadan, if the moon agrees. The real race starts then.</p>`:''}</section>
@@ -415,10 +421,12 @@ function vRace(k){const g=V.goal||k.goal,b=board(k.side,g,k.grp),tot=goalPages(g
 /* ---- grown-ups ---- */
 /* ---- grown-up report: how every child is doing, and what they skipped ---- */
 let RPT={at:0,busy:false};
-function skips(id){const f=firstMs(id),t=salahDay(NOW()),n=+NOW(),o={ok:0,sk:0,wait:0,wok:0,wsk:0,by:{}};if(!isFinite(f))return{...o,none:1};
+function skips(id){return withLoc(id,()=>skips0(id))}
+function skips0(id){const f=firstMs(id),t=salahDay(NOW()),n=+NOW(),o={ok:0,sk:0,wait:0,wok:0,wsk:0,by:{}};if(!isFinite(f))return{...o,none:1};
  for(let d=salahDay(new Date(f));d<=t;d=addDays(d,1)){const wk=diffDays(d,t)<7;if((DB.off[id]||{})[d])continue;for(const p of PK){const e=+windowOf(d,p)[1];if(e<f||e>n)continue;const r=prec(id,d,p);
   if(counts(r)){o.ok++;if(wk)o.wok++}else if(r&&r.s!=='no')o.wait++;else{o.sk++;o.by[p]=(o.by[p]||0)+1;if(wk)o.wsk++}}}return o}
-function lastAt(id){const s=st(id);let m=0;for(const d in s.days||{})for(const p in s.days[d])m=Math.max(m,(s.days[d][p]||{}).at||0);for(const z in s.read||{})for(const k in s.read[z])m=Math.max(m,(s.read[z][k]||{}).at||0);for(const d in s.extra||{})for(const k in s.extra[d])m=Math.max(m,(s.extra[d][k]||{}).at||0);return m}
+function lastAt(id){return withLoc(id,()=>lastAt0(id))}
+function lastAt0(id){const s=st(id);let m=0;for(const d in s.days||{})for(const p in s.days[d])m=Math.max(m,(s.days[d][p]||{}).at||0);for(const z in s.read||{})for(const k in s.read[z])m=Math.max(m,(s.read[z][k]||{}).at||0);for(const d in s.extra||{})for(const k in s.extra[d])m=Math.max(m,(s.extra[d][k]||{}).at||0);return m}
 async function loadAll(){if(!Cloud.on||!Cloud.f||RPT.busy)return;RPT.busy=true;if(V.tab==='grown'&&V.open)draw();const f=Cloud.f;
  await Promise.all(kids().filter(k=>!DB.mine.includes(k.id)).map(async k=>{try{const s=await f.getDoc(f.doc(Cloud.db,'logs',k.id));if(s.exists())DB.st[k.id]=merge(st(k.id),s.data())}catch(e){}}));
  RPT={at:Date.now(),busy:false};save();if(V.tab==='grown'&&V.open&&!(document.activeElement&&/INPUT|SELECT/.test(document.activeElement.tagName)))draw()}
@@ -444,7 +452,7 @@ function vGrown(){if(!V.open)return`<div class="wrap"><h1>Grown-ups only</h1><p 
   <label class="small" style="flex:1 1 170px">Reading goal<select data-c="goal" data-k="${esc(k.id)}"><option value="30" ${k.goal==='30'?'selected':''}>Whole Quran</option><option value="amma" ${k.goal==='amma'?'selected':''}>Juz ‘Amma only</option></select></label>
   <label class="small" style="flex:1 1 170px">Reads Arabic?<select data-c="lit" data-k="${esc(k.id)}"><option value="y">Yes</option><option value="n" ${st(k.id).lit==='n'?'selected':''}>Not yet, listens only</option></select></label>
   <button class="btn w s" data-a="offd" data-k="${esc(k.id)}">${(DB.off[k.id]||{})[d0]?'Day off: on':'Day off from salah today'}</button></div>`).join('')||'<p>Choose your child’s name first, then come back.</p>'}<p class="small mut" style="margin-top:8px">A day off keeps the salah score fair. Nobody else can see it.</p></section>
- <section style="display:grid;gap:14px"><h2>Salah alerts</h2><p>${DB.alerts?(DB.adhan===false?'The bell rings':'The adhan plays for half a minute')+' by itself at all five salah times while the app is open.':'Salah alerts are off on this device.'} To be reminded with the app closed, add the Raleigh salah times to your phone’s calendar.</p><p class="small mut">Adhan: islamweb.net</p><div class="row"><button class="btn b s" data-a="alerts">${DB.alerts?(DB.adhan===false?'Test the bell':'Test the adhan'):'Turn on alerts'}</button>${DB.alerts?`<button class="btn w s" data-a="adkind">${DB.adhan===false?'Use the adhan':'Use a short bell'}</button><button class="btn w s" data-a="belloff">Turn alerts off</button>`:''}<button class="btn w s" data-a="ics">Get 60 days of calendar alerts</button></div></section>
+ <section style="display:grid;gap:14px"><h2>Salah alerts</h2><p>${DB.alerts?(DB.adhan===false?'The bell rings':'The adhan plays for half a minute')+' by itself at all five salah times while the app is open.':'Salah alerts are off on this device.'} To be reminded with the app closed, add the ${placeName()} salah times to your phone’s calendar.</p><p class="small mut">Adhan: islamweb.net</p><div class="row"><button class="btn b s" data-a="alerts">${DB.alerts?(DB.adhan===false?'Test the bell':'Test the adhan'):'Turn on alerts'}</button>${DB.alerts?`<button class="btn w s" data-a="adkind">${DB.adhan===false?'Use the adhan':'Use a short bell'}</button><button class="btn w s" data-a="belloff">Turn alerts off</button>`:''}<button class="btn w s" data-a="ics">Get 60 days of calendar alerts</button></div></section>
  <section style="display:grid;gap:14px"><h2>Keep the kids’ work safe</h2><p>Every salah and page is saved the moment it is done, and app updates never erase it. ${Cloud.on?'It is also saved online.':'Right now it lives only on this device, so save a backup every week.'}</p><div class="row"><button class="btn b s" data-a="backup">Save a backup</button><label class="btn w s" style="display:inline-grid;place-items:center;cursor:pointer">Add from a backup<input type="file" accept=".json,application/json" data-c="restore" style="position:absolute;width:1px;height:1px;min-height:0;opacity:0"></label></div><p class="small mut">Adding a backup only adds work. It never removes any. Use it to move progress to a new tablet or to the website.</p></section>
  <section style="display:grid;gap:14px"><h2>Ramadan</h2><label>First day of fasting<input type="date" data-c="ram" value="${DB.ram}"></label><p class="small mut">February 8, 2027 is expected. Change it here if your masjid announces another day.</p></section>
  <section style="display:grid;gap:14px"><h2>Add a child</h2><div class="row" style="align-items:end"><label style="flex:2 1 170px">Name<input id="nn" maxlength="24" autocomplete="off" placeholder="First name + one letter"></label><label style="flex:1 1 110px">Side<select id="ns"><option value="g">Girls</option><option value="b">Boys</option></select></label><button class="btn s" data-a="add" style="min-height:50px">Add</button></div></section>
@@ -474,8 +482,8 @@ let AC;function bell(){try{tuneStop(true);AC=AC||new(window.AudioContext||webkit
 addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext||webkitAudioContext)();if(AC.state!=='running')AC.resume().catch(()=>{})}catch(e){}});
 function askNotify(){try{if(DB.alerts&&!DEMO&&Notification.permission==='default')Notification.requestPermission()?.catch?.(()=>{})}catch(e){}}
 async function notify(t,b){try{if(Notification.permission!=='granted')return;const r=await navigator.serviceWorker?.getRegistration();r?r.showNotification(t,{body:b,icon:'icon.svg',tag:'salah'}):new Notification(t,{body:b})}catch(e){}}
-function tick(){const n=NOW(),d=salahDay(n);for(const p of PR){const[a,b]=windowOf(d,p[0]),key=d+p[0];
-  if(DB.alerts&&n>=a&&n-a<10*6e4&&!DB.rung[key]){DB.rung={[key]:1};save();adhanPlay();notify(`Time for ${p[1]}`,`${p[2]} · ${clock(a)} in Raleigh`);if(R&&R.mode){stopAll();paint(false);say(`Time for ${p[1]}. Your place is saved.`)}$('#start')?.remove();if(!busy())modal(`<h1>Time for ${p[1]}</h1><p style="font-size:30px" class="ar">حان وقت صلاة ${p[2]}</p><p>It is ${clock(a)} in Raleigh. Make wudu and get your mat.</p><button class="btn" id="adtime" data-a="going">I’m going</button>`);else toast(`It is time for ${p[1]}`)}
+function tick(){setLoc(V.id&&kid(V.id)?.loc);const n=NOW(),d=salahDay(n);for(const p of PR){const[a,b]=windowOf(d,p[0]),key=d+p[0];
+  if(DB.alerts&&n>=a&&n-a<10*6e4&&!DB.rung[key]){DB.rung={[key]:1};save();adhanPlay();notify(`Time for ${p[1]}`,`${p[2]} · ${clock(a)} in ${placeName()}`);if(R&&R.mode){stopAll();paint(false);say(`Time for ${p[1]}. Your place is saved.`)}$('#start')?.remove();if(!busy())modal(`<h1>Time for ${p[1]}</h1><p style="font-size:30px" class="ar">حان وقت صلاة ${p[2]}</p><p>It is ${clock(a)} in Raleigh. Make wudu and get your mat.</p><button class="btn" id="adtime" data-a="going">I’m going</button>`);else toast(`It is time for ${p[1]}`)}
   if(DB.alerts&&b-n<20*6e4&&b>n&&!DB.rung[key+'n']&&V.id&&doorState(V.id,d,p[0])==='now'){DB.rung[key+'n']=1;save();bell();notify(`${p[1]} is almost over`,`${left(b-n)} left. Did you pray?`);toast(`${p[1]} ends in ${left(b-n)}`)}}
  if(!busy()&&V.tab==='today'&&V.id)draw()}
 const modal=h=>{layer.innerHTML=`<div class="ov" role="dialog" aria-modal="true"><div class="card"><div class="band"></div><div class="p">${h}</div></div></div>`;$('button',layer)?.focus({preventScroll:true})};
