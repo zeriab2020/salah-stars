@@ -556,10 +556,10 @@ async function restore(file){try{const b=JSON.parse(await file.text());if(b.app!
   save();for(const id in d.st)if(Cloud.on){Cloud.link(id);Cloud.put(id,st(id))}draw();toast(`Backup added: ${total()-before} more salah and pages`)}catch(e){toast('That is not a backup from this app')}}
 const total=()=>Object.keys(DB.st).reduce((n,id)=>n+Object.keys(st(id).read||{}).reduce((a,z)=>a+Object.keys(reads(id,z)).length,0)+Object.values(st(id).days||{}).reduce((a,d)=>a+Object.values(d).filter(r=>r&&r.s!=='no').length,0),0);
 
-/* ---- soft music on the first pages: "Lammat Birish" (song.mp3), starting at 1:43, supplied by the app's owner. Never over Quran, salah or the bell. ---- */
+/* ---- soft music on the first pages: "Lammat Birish" (song.mp3), from 1:43 to 3:03, supplied by the app's owner. Never over Quran, salah or the bell. ---- */
 const mu=new Audio();mu.loop=true;mu.preload='none';let muT=0,muFade=0;
 const tuneOn=()=>DB.tune!==false&&!DEMO&&location.protocol!=='file:',tunePlace=()=>!V.id&&V.tab!=='grown'&&!document.hidden;
-function tunePlay(){if(!tuneOn()||!tunePlace()||!mu.paused&&!muFade)return;clearInterval(muFade);muFade=0;if(!mu.src)mu.src='song.mp3?v=2';mu.volume=1;mu.play().then(()=>{clearTimeout(muT);muT=setTimeout(tuneStop,180000);if(!tunePlace())tuneStop()}).catch(e=>{if(e&&e.name==='NotAllowedError')welcome()})}
+function tunePlay(){if(!tuneOn()||!tunePlace()||!mu.paused&&!muFade)return;clearInterval(muFade);muFade=0;if(!mu.src)mu.src='song.mp3?v=3';mu.volume=1;mu.play().then(()=>{clearTimeout(muT);muT=setTimeout(tuneStop,180000);if(!tunePlace())tuneStop()}).catch(e=>{if(e&&e.name==='NotAllowedError')welcome()})}
 // Sound is blocked until a touch: open with one big button, so the first touch starts the song (and readies the salah bell).
 let welcomed=false;
 function welcome(){if(welcomed||busy()||V.side||!tunePlace())return;welcomed=true;layer.innerHTML=`<button class="start" id="start" data-a="begin"><span class="two">${balloon([1,5])}${car([0,0])}</span><span class="ar">رمضانا سوداني</span><b>Let’s start!</b><small>Tap anywhere</small></button>`;$('#start').focus({preventScroll:true})}
